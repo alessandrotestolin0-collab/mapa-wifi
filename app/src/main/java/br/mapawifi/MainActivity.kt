@@ -30,6 +30,7 @@ class MainActivity : Activity(), SensorEventListener {
         web.settings.javaScriptEnabled = true
         web.addJavascriptInterface(Ponte(), "AndroidWifi")
         web.fitsSystemWindows = true
+        web.setBackgroundColor(0xFF0B1220.toInt())
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
         val pedidos = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION,
