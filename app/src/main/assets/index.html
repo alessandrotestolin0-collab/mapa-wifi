@@ -36,7 +36,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Calibre o GPS e caminhe pelo ambiente</strong><div class="mut">O GPS e a localização por rede ajudam a desenhar um percurso aproximado.</div></div></div>
+<div class="p"><b>2</b><div><strong>Inicie o mapa e caminhe pelo ambiente</strong><div class="mut">O GPS e a localização por rede ajudam a desenhar um percurso aproximado.</div></div></div>
 <div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS posiciona o trajeto; cada cor representa o dBm real medido.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
@@ -83,19 +83,26 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
 function lerGps(){try{return JSON.parse(window.AndroidWifi.location())}catch(e){return null}}
 const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/180,dp=(b.lat-a.lat)*Math.PI/180,dl=(b.lon-a.lon)*Math.PI/180;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
 let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
-const GPS_ESCALA=8;
+const GPS_ESCALA=16;
 function amostrarGps(){
  const p=lerGps();let gpsAceito=false;
- if(p&&Number.isFinite(p.accuracy)&&p.accuracy<=45){
+ if(p&&Number.isFinite(p.accuracy)&&p.accuracy<=65&&Date.now()-p.time<20000){
   const anterior=gpsAmostras[gpsAmostras.length-1];if(anterior)gpsDist+=distancia(anterior,p);gpsAmostras.push(p);gpsAceito=true;
   $('gpsacc').textContent=Math.round(p.accuracy)+' m';$('gpsdist').textContent=gpsDist.toFixed(1)+' m';
   if(!gpsOrigem)gpsOrigem=gpsCalibrado||{lat:p.lat,lon:p.lon};
   const latM=(p.lat-gpsOrigem.lat)*111320,lonM=(p.lon-gpsOrigem.lon)*111320*Math.cos(gpsOrigem.lat*Math.PI/180),alvo={x:500+lonM*GPS_ESCALA,y:600-latM*GPS_ESCALA};
-  if(!gpsSuave)gpsSuave={...alvo};else{const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y),limite=Math.max(45,(p.accuracy||20)*GPS_ESCALA*1.5);if(salto<limite){gpsSuave.x+=(alvo.x-gpsSuave.x)*0.55;gpsSuave.y+=(alvo.y-gpsSuave.y)*0.55}}
-  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>2)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
+  if(!gpsSuave)gpsSuave={...alvo};else{
+   const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y);
+   // Suaviza oscilações sem congelar o desenho quando o técnico realmente caminha.
+   const peso=Math.max(0.18,Math.min(0.72,18/Math.max(18,p.accuracy||20)));
+   if(salto<Math.max(260,(p.accuracy||20)*GPS_ESCALA*3)){
+    gpsSuave.x+=(alvo.x-gpsSuave.x)*peso;gpsSuave.y+=(alvo.y-gpsSuave.y)*peso;
+   }
+  }
+  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>Math.max(8,(p.accuracy||20)*0.45))gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
  }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
  $('gpscount').textContent=pts.length;
- $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O desenho é aproximado; as cores usam os dBm medidos.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
+ $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto é automático e aproximado; os pontos e cores representam leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
  /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
  const leitura=ler();if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
   if(!gpsPosicao)gpsPosicao={x:500,y:600};pts.push({x:gpsPosicao.x,y:gpsPosicao.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now();
@@ -128,7 +135,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W)return;
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
  if(gpsTrilha.length>1){g.beginPath();g.moveTo(X(gpsTrilha[0].x),Y(gpsTrilha[0].y));for(const p of gpsTrilha.slice(1))g.lineTo(X(p.x),Y(p.y));g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.strokeStyle='#2f7cf6';g.lineWidth=2;g.stroke()}
- for(const p of pts){bola(p,7,'#fff');bola(p,4,`rgb(${cor(p.v)})`)}
+ for(const p of pts){bola(p,6,'#05070c');bola(p,4.2,`rgb(${cor(p.v)})`);g.beginPath();g.arc(X(p.x),Y(p.y),6.2,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()}
  if(gpsPosicao){bola(gpsPosicao,13,'#fff');bola(gpsPosicao,9,'#2f7cf6');g.beginPath();g.arc(X(gpsPosicao.x),Y(gpsPosicao.y),17,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const v=sinalDe(q),cx=X(q.x+q.w/2),cy=Y(q.y+q.h/2);
   const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(v===null?'sem medição':faixaDe(vs),cx,ty+17,'700 12px system-ui')}
