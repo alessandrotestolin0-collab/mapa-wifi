@@ -55,7 +55,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 
 <div class="b"><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
-<div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, ande pelo cômodo com o dedo no mapa, acompanhando onde você está.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
+<div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">O trajeto é automático pelo GPS; não é necessário marcar posições na tela.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
 </section>
 <section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
 </main>
@@ -83,7 +83,7 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
 function lerGps(){try{return JSON.parse(window.AndroidWifi.location())}catch(e){return null}}
 const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/180,dp=(b.lat-a.lat)*Math.PI/180,dl=(b.lon-a.lon)*Math.PI/180;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
 let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
-const GPS_ESCALA=16;
+const GPS_ESCALA=10;
 function amostrarGps(){
  const p=lerGps();let gpsAceito=false;
  if(p&&Number.isFinite(p.accuracy)&&p.accuracy<=65&&Date.now()-p.time<20000){
@@ -94,15 +94,15 @@ function amostrarGps(){
   if(!gpsSuave)gpsSuave={...alvo};else{
    const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y);
    // Suaviza oscilações sem congelar o desenho quando o técnico realmente caminha.
-   const peso=Math.max(0.18,Math.min(0.72,18/Math.max(18,p.accuracy||20)));
-   if(salto<Math.max(260,(p.accuracy||20)*GPS_ESCALA*3)){
+   const peso=Math.max(0.35,Math.min(0.85,24/Math.max(12,p.accuracy||20)));
+   if(salto<Math.max(220,(p.accuracy||20)*GPS_ESCALA*5)){
     gpsSuave.x+=(alvo.x-gpsSuave.x)*peso;gpsSuave.y+=(alvo.y-gpsSuave.y)*peso;
    }
   }
-  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>Math.max(8,(p.accuracy||20)*0.45))gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
+  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
  }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
  $('gpscount').textContent=pts.length;
- $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto é automático e aproximado; os pontos e cores representam leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
+ $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto GPS é aproximado; a linha mostra o caminho registrado e os pontos mostram leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
  /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
  const leitura=ler();if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
   if(!gpsPosicao)gpsPosicao={x:500,y:600};pts.push({x:gpsPosicao.x,y:gpsPosicao.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now();
@@ -134,7 +134,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W)return;
  const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
- if(gpsTrilha.length>1){g.beginPath();g.moveTo(X(gpsTrilha[0].x),Y(gpsTrilha[0].y));for(const p of gpsTrilha.slice(1))g.lineTo(X(p.x),Y(p.y));g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.strokeStyle='#2f7cf6';g.lineWidth=2;g.stroke()}
+ if(gpsTrilha.length>1){g.beginPath();g.moveTo(X(gpsTrilha[0].x),Y(gpsTrilha[0].y));for(const p of gpsTrilha.slice(1))g.lineTo(X(p.x),Y(p.y));g.strokeStyle='#ffffff';g.lineWidth=7;g.stroke();g.strokeStyle='#2f7cf6';g.lineWidth=4;g.stroke()}
  for(const p of pts){bola(p,6,'#05070c');bola(p,4.2,`rgb(${cor(p.v)})`);g.beginPath();g.arc(X(p.x),Y(p.y),6.2,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()}
  if(gpsPosicao){bola(gpsPosicao,13,'#fff');bola(gpsPosicao,9,'#2f7cf6');g.beginPath();g.arc(X(gpsPosicao.x),Y(gpsPosicao.y),17,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const v=sinalDe(q),cx=X(q.x+q.w/2),cy=Y(q.y+q.h/2);
@@ -148,7 +148,7 @@ function retangulo(a,b){const x0=ima(Math.min(a.x,b.x),'x','w'),x1=ima(Math.max(
 function abrir(q){editando=q;$('nome').value=q.n||'';$('nome').placeholder='Cômodo '+(comodos.length+(q.n?0:1));$('folha').hidden=false}
 function salvar(){const q=editando;q.n=$('nome').value.trim()||q.n||$('nome').placeholder;if(!comodos.includes(q)){comodos.push(q);feitos.push('c')}$('folha').hidden=true;$('nome').blur();editando=null;novoRet=null;draw();return q}
 $('so').onclick=()=>{const q=salvar();msg(q.n+' salvo. Desenhe o próximo ou toque em Andar e medir.')};
-$('medirc').onclick=()=>{const q=salvar();escolher('andar');msg(q.n+': ponha o dedo onde você está e arraste enquanto anda.')};
+$('medirc').onclick=()=>{const q=salvar();escolher('andar');msg(q.n+': o GPS acompanha automaticamente seu deslocamento.')};
 /* grava o sinal real onde o dedo está */
 function gravar(){atualizar();if(!dedo)return;if(atual===null)return msg('Sem Wi-Fi nesse ponto ou celular desconectado.');pts.push({...dedo,v:atual});traco++;const q=comodos.find(c=>dentro(dedo,c));msg(`${q?q.n:'Ponto'}: ${atual} dBm, sinal ${faixa(atual)[2].toLowerCase()}. ${traco} leituras neste trajeto.`);draw()}
 function soltar(){if(!relogio)return;clearInterval(relogio);relogio=null;dedo=null;if(traco)feitos.push({pontos:traco});traco=0}
