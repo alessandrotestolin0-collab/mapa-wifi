@@ -1,0 +1,20 @@
+Mapa Wi-Fi - aplicativo Android
+
+GERAR O APK (sem instalar programas)
+1. Crie uma conta em github.com e um repositório novo.
+2. Envie TODO o conteúdo desta pasta, inclusive a pasta oculta .github.
+3. Abra a aba Actions, espere "Gerar APK" terminar e baixe MapaWifi-apk.
+4. Passe o app-debug.apk para o celular, abra e permita instalar.
+Com Android Studio: File > Open nesta pasta e clique em Run.
+
+USAR
+1. Conecte o celular ao Wi-Fi e abra o app.
+2. Permita Localização e Atividade física.
+3. Toque em Começar e ande devagar, com o celular deitado (tela para cima), topo apontado para a frente.
+4. Use "Marcar cômodo" e "Marcar roteador" para se orientar.
+
+LIMITES
+- O desenho é o caminho percorrido, calculado pelos passos (0,7 m) e pela
+  direção. É aproximado e acumula erro; não é uma planta com paredes.
+- O Android atualiza o sinal a cada poucos segundos. Pare um instante em cada canto.
+- Não foi compilado nem testado em um aparelho.
