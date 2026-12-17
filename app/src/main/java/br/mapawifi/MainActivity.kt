@@ -30,12 +30,11 @@ class MainActivity : Activity() {
         val atual = ultimaLocalizacao
         // Prefere a posição mais precisa; evita que uma posição antiga ou grosseira
         // substitua uma leitura GPS melhor.
-        if (atual == null || nova.time >= atual.time - 5_000L ||
-            (nova.accuracy < atual.accuracy && nova.time >= atual.time - 30_000L)) {
-            if (atual == null || nova.accuracy <= atual.accuracy ||
-                nova.time > atual.time + 5_000L) {
-                ultimaLocalizacao = Location(nova)
-            }
+        // Prioriza a localização mais recente. Uma posição nova, mesmo um pouco menos
+        // precisa, ajuda a acompanhar o movimento em vez de manter uma coordenada parada.
+        if (atual == null || nova.time > atual.time ||
+            (nova.time == atual.time && nova.accuracy < atual.accuracy)) {
+            ultimaLocalizacao = Location(nova)
         }
     }
 
@@ -93,7 +92,7 @@ class MainActivity : Activity() {
                         }
                     }
                     locationManager.requestLocationUpdates(
-                        provider, 2000L, 0f, gpsListener, Looper.getMainLooper()
+                        provider, 1000L, 0f, gpsListener, Looper.getMainLooper()
                     )
                 } catch (_: Exception) { }
             }
