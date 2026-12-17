@@ -14,7 +14,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .esc{display:grid;grid-template-columns:14px 66px 1fr;gap:6px 10px;align-items:center;font-size:13px}.esc i{width:14px;height:14px;border-radius:4px}
 #tmapa{padding:0;gap:0;overflow:hidden}
 #c{touch-action:none}#tmapa #area{background:#05070c}
-#escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#08101c;background:linear-gradient(90deg,#e23b32,#f58220 22%,#f2c500 38%,#22b35e 55%,#2ab3a6)}
+#escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#08101c;background:linear-gradient(90deg,#dc2626,#f97316 25%,#eab308 50%,#a3c943 75%,#16a34a)}
 #folha{position:fixed;left:0;right:0;bottom:0;background:#141d30;border-radius:20px 20px 0 0;padding:18px 16px;z-index:4;box-shadow:0 -10px 30px #000a}#nome{width:100%;font:600 18px system-ui;padding:12px;border-radius:12px;border:1px solid #33466b;background:#0b1220;color:#fff}
 #sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#sug button{flex:none;padding:8px 12px}#resumo td{padding:8px 4px;border-top:1px solid #22304b}
 #area{flex:1;min-height:0;position:relative;background:#f7f9fc}#c{position:absolute;inset:0;width:100%;height:100%}
@@ -51,7 +51,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Inicie o mapa e caminhe. O trajeto é aproximado; as cores seguem as leituras reais de dBm.</p>
-<div class="gpsbox"><strong>Teste experimental de GPS</strong><p id="gpsmsg" class="mut">Aguardando localização. Ao iniciar, o GPS posiciona o técnico e o mapa colore o sinal enquanto ele caminha.</p><div class="gpsstats"><div><b id="gpsacc">--</b><span>Precisão</span></div><div><b id="gpsdist">0 m</b><span>Percurso</span></div><div><b id="gpscount">0</b><span>Amostras</span></div></div><div class="b" style="margin-top:8px"><button id="gpscal">Calibrar GPS</button><button id="gpsstart" class="pri">Iniciar mapa</button><button id="gpsstop">Parar</button></div></div>
+<div class="gpsbox"><strong>Teste experimental de GPS</strong><p id="gpsmsg" class="mut">Aguardando localização. Ao iniciar, o GPS posiciona o técnico e o mapa colore o sinal enquanto ele caminha.</p><div class="gpsstats"><div><b id="gpsacc">--</b><span>Precisão</span></div><div><b id="gpsdist">0 m</b><span>Percurso</span></div><div><b id="gpscount">0</b><span>Pontos dBm</span></div></div><div class="b" style="margin-top:8px"><button id="gpscal">Calibrar GPS</button><button id="gpsstart" class="pri">Iniciar mapa</button><button id="gpsstop">Parar</button></div></div>
 
 <div class="b"><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
@@ -94,7 +94,7 @@ function amostrarGps(){
   if(!gpsSuave)gpsSuave={...alvo};else{const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y),limite=Math.max(45,(p.accuracy||20)*GPS_ESCALA*1.5);if(salto<limite){gpsSuave.x+=(alvo.x-gpsSuave.x)*0.55;gpsSuave.y+=(alvo.y-gpsSuave.y)*0.55}}
   gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>2)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
  }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
- $('gpscount').textContent=gpsAmostras.length;
+ $('gpscount').textContent=pts.length;
  $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O desenho é aproximado; as cores usam os dBm medidos.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
  /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
  const leitura=ler();if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
@@ -152,9 +152,9 @@ $('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('
 function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const lista=comodos.length?`<div class="card"><h2>Sinal por cômodo (melhor a pior)</h2><table style="width:100%;border-collapse:collapse">${comodos.map(q=>{const v=sinalDe(q),f=v===null?null:faixa(v);return `<tr><td>${esc(q.n)}</td><td style="color:${f?f[1]:'#8fa0bc'};font-weight:700">${f?f[2]:'Sem medição'}</td><td style="text-align:right">${f?faixaDe(pts.filter(p=>dentro(p,q)).map(p=>p.v)):''}</td></tr>`}).join('')}</table></div>`:'';
  if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Vá na aba Mapa, desenhe um cômodo e toque em Salvar e andar.</p></div>';return}
- const tot=pts.length,n=F.map(f=>pts.filter(p=>faixa(p.v)===f).length),bom=Math.round((n[0]+n[1])*100/tot),mau=(n[2]+n[3])/tot;
+ const tot=pts.length,n=F.map(f=>pts.filter(p=>faixa(p.v)===f).length),bom=Math.round((n[0]+n[1])*100/tot),mau=(n[2]+n[3]+n[4])/tot;
  const dica=mau<.15?'A cobertura está boa nos pontos medidos.':mau<.4?'Há pontos fracos. Teste o roteador em um lugar mais central e alto, longe de paredes grossas e espelhos, e meça de novo.':'Muitos pontos estão fracos. Vale mudar o roteador de lugar ou instalar um repetidor ou rede mesh, entre o roteador e a área fraca.';
- r.innerHTML=lista+`<div class="card" style="text-align:center"><div style="font-size:52px;font-weight:800;color:${bom>=85?'#22b35e':bom>=60?'#f2c500':'#e23b32'}">${bom}%</div><div>dos pontos com sinal bom ou médio</div></div>
+ r.innerHTML=lista+`<div class="card" style="text-align:center"><div style="font-size:52px;font-weight:800;color:${bom>=85?'#22b35e':bom>=60?'#f2c500':'#e23b32'}">${bom}%</div><div>dos pontos com sinal excelente ou bom</div></div>
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
