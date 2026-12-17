@@ -123,25 +123,57 @@ function calor(g,q){const N=10,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Mat
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let perto=1e9,valor=null;for(const p of meus){const d2=(p.x-x)**2+(p.y-y)**2;if(d2<perto){perto=d2;valor=p.v}}
   const o=(j*nx+i)*4;if(valor===null||perto>420**2){d.data[o+3]=0;continue}const c=cor(valor),a=Math.max(0,Math.min(1,(420-Math.sqrt(perto))/210));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?170:240)}
  tg.putImageData(d,0,0);g.drawImage(t,q.x,q.y,q.w,q.h)}
-function draw(){const{g,W,H}=tela($('c'));if(!W)return;
- const k=Math.min(W/mundo.w,H/mundo.h),ox=gpsPosicao?(W/2-gpsPosicao.x*k):(W-mundo.w*k)/2,oy=gpsPosicao?(H/2-gpsPosicao.y*k):(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
+function draw(){
+ const {g,W,H}=tela($('c'));if(!W||!H)return;
+ // Enquadra automaticamente todo o percurso, em vez de recentralizar no ponto atual.
+ const amostras=[...gpsTrilha,...pts,...(gpsPosicao?[gpsPosicao]:[])];
+ let minX=0,maxX=mundo.w,minY=0,maxY=mundo.h;
+ if(amostras.length){
+  minX=Math.min(...amostras.map(p=>p.x));maxX=Math.max(...amostras.map(p=>p.x));
+  minY=Math.min(...amostras.map(p=>p.y));maxY=Math.max(...amostras.map(p=>p.y));
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+  const bw=Math.max(100,maxX-minX+100),bh=Math.max(100,maxY-minY+100);
+  minX=cx-bw/2;maxX=cx+bw/2;minY=cy-bh/2;maxY=cy+bh/2;
+ }
+ const margem=34,k=Math.max(.7,Math.min(4.5,Math.min((W-2*margem)/(maxX-minX),(H-2*margem)/(maxY-minY))));
+ const ox=(W-(maxX-minX)*k)/2-minX*k,oy=(H-(maxY-minY)*k)/2-minY*k;vis={k,x:ox,y:oy};
+ const X=v=>ox+v*k,Y=v=>oy+v*k;
+ g.fillStyle='#05070c';g.fillRect(0,0,W,H);
  g.save();g.translate(ox,oy);g.scale(k,k);
  if(foto)g.drawImage(foto,0,0,mundo.w,mundo.h);
- else{g.strokeStyle='#141c2b';g.lineWidth=2;g.beginPath();for(let x=0;x<=mundo.w;x+=80){g.moveTo(x,0);g.lineTo(x,mundo.h)}for(let y=0;y<=mundo.h;y+=80){g.moveTo(0,y);g.lineTo(mundo.w,y)}g.stroke()}
- for(const q of comodos){g.fillStyle=foto?'#3a455a55':'#262e3d';g.fillRect(q.x,q.y,q.w,q.h);if(sinalDe(q)!==null)calor(g,q)}
- for(const p of pts)if(!comodos.some(q=>dentro(p,q))){const c=cor(p.v).join(),r=g.createRadialGradient(p.x,p.y,0,p.x,p.y,170);r.addColorStop(0,`rgba(${c},.9)`);r.addColorStop(1,`rgba(${c},0)`);g.fillStyle=r;g.fillRect(p.x-170,p.y-170,340,340)}
+ else{g.strokeStyle='#182231';g.lineWidth=1/k;g.beginPath();const step=40;for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){g.moveTo(x,minY);g.lineTo(x,maxY)}for(let y=Math.floor(minY/step)*step;y<=maxY;y+=step){g.moveTo(minX,y);g.lineTo(maxX,y)}g.stroke()}
+ for(const q of comodos){g.fillStyle=foto?'#3a455a55':'#262e3d';g.fillRect(q.x,q.y,q.w,q.h)}
+ // Pontos discretos: sem manchas difusas ou interpolação que pareça medição inexistente.
+ for(const p of pts){
+  g.beginPath();g.arc(p.x,p.y,Math.max(3,3.2/k),0,Math.PI*2);
+  g.fillStyle=`rgb(${cor(p.v).join(',')})`;g.fill();
+  g.lineWidth=1/k;g.strokeStyle='#fff';g.stroke();
+ }
  g.restore();
- const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
- const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
- const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
- if(gpsTrilha.length>1){g.beginPath();g.moveTo(X(gpsTrilha[0].x),Y(gpsTrilha[0].y));for(const p of gpsTrilha.slice(1))g.lineTo(X(p.x),Y(p.y));g.strokeStyle='#ffffff';g.lineWidth=7;g.stroke();g.strokeStyle='#2f7cf6';g.lineWidth=4;g.stroke()}
- for(const p of pts){bola(p,6,'#05070c');bola(p,4.2,`rgb(${cor(p.v)})`);g.beginPath();g.arc(X(p.x),Y(p.y),6.2,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()}
- if(gpsPosicao){bola(gpsPosicao,13,'#fff');bola(gpsPosicao,9,'#2f7cf6');g.beginPath();g.arc(X(gpsPosicao.x),Y(gpsPosicao.y),17,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
- for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const v=sinalDe(q),cx=X(q.x+q.w/2),cy=Y(q.y+q.h/2);
-  const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(v===null?'sem medição':faixaDe(vs),cx,ty+17,'700 12px system-ui')}
- 
- if(!pts.length&&!gpsPosicao){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.fillText('Calibre o GPS e inicie a caminhada',W/2,H/2)}}
-const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
+ // Trajeto com traço contrastante, desenhado em coordenadas da tela para manter espessura nítida.
+ if(gpsTrilha.length>1){
+  g.beginPath();g.moveTo(X(gpsTrilha[0].x),Y(gpsTrilha[0].y));
+  for(const p of gpsTrilha.slice(1))g.lineTo(X(p.x),Y(p.y));
+  g.lineCap='round';g.lineJoin='round';g.strokeStyle='#05070c';g.lineWidth=8;g.stroke();
+  g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();
+  g.strokeStyle='#2f7cf6';g.lineWidth=2;g.stroke();
+ }
+ for(const p of pts){
+  g.beginPath();g.arc(X(p.x),Y(p.y),5,0,Math.PI*2);g.fillStyle=`rgb(${cor(p.v).join(',')})`;g.fill();
+  g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
+ }
+ if(gpsPosicao){
+  g.beginPath();g.arc(X(gpsPosicao.x),Y(gpsPosicao.y),9,0,Math.PI*2);g.fillStyle='#2f7cf6';g.fill();
+  g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
+ }
+ for(const q of comodos){
+  g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);
+  if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),cy=Y(q.y)+16;
+  texto(q.n,cx,cy,'800 14px system-ui');
+  texto(vs.length?faixaDe(vs):'sem medição',cx,cy+17,'700 12px system-ui');
+ }
+ if(!pts.length&&!gpsPosicao){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.textAlign='center';g.fillText('Inicie o mapa e caminhe',W/2,H/2)}
+}const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
 /* encosta nas paredes dos cômodos vizinhos */
 const ima=(v,eixo,lado)=>{for(const q of comodos)for(const b of[q[eixo],q[eixo]+q[lado]])if(Math.abs(v-b)<35)return b;return v};
 function retangulo(a,b){const x0=ima(Math.min(a.x,b.x),'x','w'),x1=ima(Math.max(a.x,b.x),'x','w'),y0=ima(Math.min(a.y,b.y),'y','h'),y1=ima(Math.max(a.y,b.y),'y','h');return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
