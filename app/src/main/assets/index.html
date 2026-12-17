@@ -150,17 +150,23 @@ function draw(){
   g.lineWidth=1/k;g.strokeStyle='#fff';g.stroke();
  }
  g.restore();
- // Trajeto com traço contrastante, desenhado em coordenadas da tela para manter espessura nítida.
- if(gpsTrilha.length>1){
-  g.beginPath();g.moveTo(X(gpsTrilha[0].x),Y(gpsTrilha[0].y));
-  for(const p of gpsTrilha.slice(1))g.lineTo(X(p.x),Y(p.y));
-  g.lineCap='round';g.lineJoin='round';g.strokeStyle='#05070c';g.lineWidth=8;g.stroke();
-  g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();
-  g.strokeStyle='#2f7cf6';g.lineWidth=2;g.stroke();
+ // Liga cada leitura Wi-Fi à seguinte com a cor real de cada extremidade.
+ // O degradê é apenas visual entre duas amostras; não cria novos valores de dBm.
+ if(pts.length>1){
+  for(let i=1;i<pts.length;i++){
+   const p0=pts[i-1],p1=pts[i],c0=cor(p0.v),c1=cor(p1.v);
+   const grad=g.createLinearGradient(X(p0.x),Y(p0.y),X(p1.x),Y(p1.y));
+   grad.addColorStop(0,`rgb(${c0.join(',')})`);grad.addColorStop(1,`rgb(${c1.join(',')})`);
+   g.beginPath();g.moveTo(X(p0.x),Y(p0.y));g.lineTo(X(p1.x),Y(p1.y));
+   g.lineCap='round';g.lineJoin='round';g.strokeStyle='#07101b';g.lineWidth=12;g.stroke();
+   g.strokeStyle=grad;g.lineWidth=8;g.stroke();
+  }
  }
+ // Marcadores maiores e bem definidos, coloridos pelo RSSI medido em cada ponto.
  for(const p of pts){
-  g.beginPath();g.arc(X(p.x),Y(p.y),5,0,Math.PI*2);g.fillStyle=`rgb(${cor(p.v).join(',')})`;g.fill();
-  g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
+  g.beginPath();g.arc(X(p.x),Y(p.y),7,0,Math.PI*2);
+  g.fillStyle=`rgb(${cor(p.v).join(',')})`;g.fill();
+  g.lineWidth=2.2;g.strokeStyle='#fff';g.stroke();
  }
  if(gpsPosicao){
   g.beginPath();g.arc(X(gpsPosicao.x),Y(gpsPosicao.y),9,0,Math.PI*2);g.fillStyle='#2f7cf6';g.fill();
