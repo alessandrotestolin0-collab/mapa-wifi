@@ -35,8 +35,8 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 .card,.tres div,#folha{background:#19171b}button{background:#2b272e}
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
-<div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o dBm real da rede Wi-Fi conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Calibre o GPS e caminhe pelo ambiente</strong><div class="mut">O GPS desenha um percurso aproximado automaticamente.</div></div></div>
+<div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
+<div class="p"><b>2</b><div><strong>Calibre o GPS e caminhe pelo ambiente</strong><div class="mut">O GPS e a localização por rede ajudam a desenhar um percurso aproximado.</div></div></div>
 <div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS posiciona o trajeto; cada cor representa o dBm real medido.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
@@ -71,7 +71,7 @@ function tela(cv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1
 function grafico(){const{g,W,H}=tela($('hist'));if(!W)return;g.lineWidth=3;g.lineCap='round';
  hist.forEach((v,i)=>{if(v===null)return;const x=W-(hist.length-i)*(W/60);g.fillStyle=faixa(v)[1];const h=Math.max(4,pct(v)/100*H);g.fillRect(x+1,H-h,W/60-2,h)})}
 function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
- $('rede').textContent=l?l.ssid:'Sem Wi-Fi';$('det').textContent=l?'Conectado · leitura em tempo real':'Conecte o celular a uma rede';
+ $('rede').textContent=l?l.ssid:'Sem Wi-Fi';$('det').textContent=l?'Wi-Fi conectado · RSSI informado pelo Android':'Conecte o celular a uma rede';
  $('pc').textContent=l?pct(l.rssi)+'%':'--';$('v').textContent=l?l.rssi+' dBm':'';
  $('arco').setAttribute('stroke-dasharray',(l?pct(l.rssi):0)+' 200');$('arco').style.stroke=f?f[1]:'transparent';
  $('q').textContent=l?'Sinal '+f[2].toLowerCase():'Sem conexão';$('q').style.color=f?f[1]:'#e23b32';
@@ -104,7 +104,7 @@ function amostrarGps(){
 }
 let gpsUltimaMedicao=0;
 $('gpscal').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsCalibrando=true;gpsCalibrado=null;const am=[];$('gpsmsg').textContent='Calibrando GPS: permaneça parado por cerca de 10 segundos.';$('gpscal').disabled=true;let n=0;const coleta=()=>{const p=lerGps();if(p&&p.accuracy<=35)am.push(p);n++;$('gpscount').textContent=am.length;if(n>=6){clearInterval(gpsCalTimer);gpsCalibrando=false;$('gpscal').disabled=false;if(am.length<3){$('gpsmsg').textContent='Calibração não concluída. Tente em local aberto.';return}gpsCalibrado={lat:am.reduce((a,p)=>a+p.lat,0)/am.length,lon:am.reduce((a,p)=>a+p.lon,0)/am.length};$('gpsacc').textContent=Math.round(am.reduce((a,p)=>a+p.accuracy,0)/am.length)+' m';$('gpsmsg').textContent='GPS calibrado. Toque em Iniciar mapa e comece a caminhar.';}};coleta();gpsCalTimer=setInterval(coleta,1800);};
-$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,1000);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; cada amostra Wi-Fi será colorida pelo dBm medido.';msg('GPS ativo: caminhe pelo local para preencher o mapa de calor.');};
+$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,1000);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; cada valor de RSSI informado pelo Android será colorido.';msg('GPS ativo: caminhe pelo local para preencher o mapa de calor.');};
 $('gpsstop').onclick=()=>{if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;if(gpsAmostras.length)$('gpsmsg').textContent='Mapeamento encerrado: '+gpsAmostras.length+' leituras GPS e '+pts.length+' pontos de sinal. Percurso aproximado '+gpsDist.toFixed(1)+' m.';draw()};
 let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
 function cor(v){const hex=faixa(v)[1].slice(1);return[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))}
