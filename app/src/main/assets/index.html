@@ -150,6 +150,16 @@ function draw(){
   g.lineWidth=1/k;g.strokeStyle='#fff';g.stroke();
  }
  g.restore();
+ // Halo de cobertura: mesma cor do RSSI, com transparência e bordas suaves.
+ // O brilho representa a área visual ao redor da amostra, não medições adicionais.
+ for(const p of pts){
+  const x=X(p.x),y=Y(p.y),c=cor(p.v);
+  const halo=g.createRadialGradient(x,y,2,x,y,30);
+  halo.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},0.34)`);
+  halo.addColorStop(0.42,`rgba(${c[0]},${c[1]},${c[2]},0.19)`);
+  halo.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
+  g.beginPath();g.arc(x,y,30,0,Math.PI*2);g.fillStyle=halo;g.fill();
+ }
  // Liga cada leitura Wi-Fi à seguinte com a cor real de cada extremidade.
  // O degradê é apenas visual entre duas amostras; não cria novos valores de dBm.
  if(pts.length>1){
