@@ -35,9 +35,9 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 .card,.tres div,#folha{background:#19171b}button{background:#2b272e}
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
-<div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app mede só a rede em que o celular está.</div></div></div>
-<div class="p"><b>2</b><div><strong>Calibre o GPS e caminhe pelo ambiente</strong><div class="mut">Na aba Mapa, arraste o dedo para desenhar o cômodo e dê um nome.</div></div></div>
-<div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS acompanha o percurso e registra o sinal Wi-Fi em dBm.</div></div></div>
+<div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o dBm real da rede Wi-Fi conectada.</div></div></div>
+<div class="p"><b>2</b><div><strong>Calibre o GPS e caminhe pelo ambiente</strong><div class="mut">O GPS desenha um percurso aproximado automaticamente.</div></div></div>
+<div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS posiciona o trajeto; cada cor representa o dBm real medido.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
 <header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
@@ -45,12 +45,12 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <section class="tela" id="tsinal">
 <div class="card" id="medidor"><svg viewBox="0 0 220 130"><path d="M20 115A90 90 0 0 1 200 115" fill="none" stroke="#22304b" stroke-width="18" stroke-linecap="round"/><path id="arco" d="M20 115A90 90 0 0 1 200 115" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><text id="pc" x="110" y="96" text-anchor="middle" fill="#eef2f8" font-size="44" font-weight="800">--</text><text id="v" x="110" y="120" text-anchor="middle" fill="#8fa0bc" font-size="14"></text></svg><div id="q"></div><p id="expl"></p></div>
 <div class="tres"><div><b id="banda">--</b><span class="mut">Frequência</span></div><div><b id="vel">--</b><span class="mut">Mbps (link)</span></div><div><b id="media">--</b><span class="mut">Média 1 min</span></div></div>
-<div class="card"><h2>Sinal no último minuto</h2><canvas id="hist"></canvas></div>
+<div class="card"><h2>Sinal no último minuto (dBm real)</h2><canvas id="hist"></canvas></div>
 <div class="card"><h2>O que cada cor significa</h2><div class="esc" id="esc"></div></div>
 </section>
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
-<div class="pe"><div id="escala"><b>dBm</b><span>-80</span><span>-70</span><span>-60</span><span>-50</span><span>-40</span><span>-30</span></div><p id="msg" role="status">Toque em Iniciar mapa automático e caminhe. O GPS desenha o trajeto e o sinal em cores.</p>
+<div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Inicie o mapa e caminhe. O trajeto é aproximado; as cores seguem as leituras reais de dBm.</p>
 <div class="gpsbox"><strong>Teste experimental de GPS</strong><p id="gpsmsg" class="mut">Aguardando localização. Ao iniciar, o GPS posiciona o técnico e o mapa colore o sinal enquanto ele caminha.</p><div class="gpsstats"><div><b id="gpsacc">--</b><span>Precisão</span></div><div><b id="gpsdist">0 m</b><span>Percurso</span></div><div><b id="gpscount">0</b><span>Amostras</span></div></div><div class="b" style="margin-top:8px"><button id="gpscal">Calibrar GPS</button><button id="gpsstart" class="pri">Iniciar mapa</button><button id="gpsstop">Parar</button></div></div>
 
 <div class="b"><button id="novo">Limpar mapa</button></div>
@@ -62,7 +62,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <nav><button data-t="tsinal" aria-selected="true">Sinal</button><button data-t="tmapa" aria-selected="false">Mapa</button><button data-t="tres" aria-selected="false">Resumo</button></nav>
 <script>
 const $=id=>document.getElementById(id);
-const F=[[-60,'#22b35e','Bom','Ótimo para vídeos, chamadas e jogos.'],[-67,'#f2c500','Médio','Funciona bem para navegar e assistir vídeos.'],[-75,'#f58220','Fraco','Pode travar em vídeos e chamadas.'],[-999,'#e23b32','Ruim','Conexão instável ou caindo neste local.']];
+const F=[[-60,'#16a34a','Excelente','Sinal excelente.'],[-67,'#a3c943','Bom','Sinal bom.'],[-72,'#eab308','Regular','Sinal razoável.'],[-80,'#f97316','Fraco','Sinal fraco.'],[-999,'#dc2626','Muito ruim','Sinal muito fraco ou instável.']];
 const faixa=v=>F.find(f=>v>=f[0]),pct=v=>Math.max(0,Math.min(100,Math.round((v+90)*100/50)));
 let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='comodo',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
 const ler=()=>{try{return JSON.parse(window.AndroidWifi.read())}catch(e){return null}};
@@ -85,43 +85,36 @@ const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/18
 let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
 const GPS_ESCALA=8;
 function amostrarGps(){
- const p=lerGps();
- if(!p){$('gpsmsg').textContent='Aguardando sinal de GPS. Ative a localização e aguarde.';return}
- if(!Number.isFinite(p.accuracy)||p.accuracy>45){$('gpsacc').textContent=p.accuracy?Math.round(p.accuracy)+' m':'--';$('gpsmsg').textContent='Precisão insuficiente. Aguarde o GPS estabilizar antes de mapear.';return}
- const anterior=gpsAmostras[gpsAmostras.length-1];
- if(anterior)gpsDist+=distancia(anterior,p);
- gpsAmostras.push(p);
- $('gpsacc').textContent=Math.round(p.accuracy)+' m';$('gpsdist').textContent=gpsDist.toFixed(1)+' m';$('gpscount').textContent=gpsAmostras.length;
- $('gpsmsg').textContent=(p.accuracy<=10?'Precisão boa.':p.accuracy<=25?'Precisão moderada.':'GPS impreciso neste ponto; o desenho será aproximado.')+' Caminhe com o app aberto.';
- if(!gpsOrigem)gpsOrigem=gpsCalibrado||{lat:p.lat,lon:p.lon};
- const latM=(p.lat-gpsOrigem.lat)*111320;
- const lonM=(p.lon-gpsOrigem.lon)*111320*Math.cos(gpsOrigem.lat*Math.PI/180);
- const alvo={x:500+lonM*GPS_ESCALA,y:600-latM*GPS_ESCALA};
- if(!gpsSuave)gpsSuave={...alvo};
- else {const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y);const limite=Math.max(45,(p.accuracy||20)*GPS_ESCALA*1.5);if(salto<limite){gpsSuave.x+= (alvo.x-gpsSuave.x)*0.55;gpsSuave.y+=(alvo.y-gpsSuave.y)*0.55;}}
- gpsPosicao={...gpsSuave};
- if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];const desloc=Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y);if(desloc>2)gpsTrilha.push({...gpsPosicao});}
- else gpsTrilha.push({...gpsPosicao});
- const leitura=ler();
- if(leitura&&leitura.rssi>-127&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=1800)){
-   pts.push({x:gpsPosicao.x,y:gpsPosicao.y,v:leitura.rssi});gpsUltimaMedicao=Date.now();
+ const p=lerGps();let gpsAceito=false;
+ if(p&&Number.isFinite(p.accuracy)&&p.accuracy<=45){
+  const anterior=gpsAmostras[gpsAmostras.length-1];if(anterior)gpsDist+=distancia(anterior,p);gpsAmostras.push(p);gpsAceito=true;
+  $('gpsacc').textContent=Math.round(p.accuracy)+' m';$('gpsdist').textContent=gpsDist.toFixed(1)+' m';
+  if(!gpsOrigem)gpsOrigem=gpsCalibrado||{lat:p.lat,lon:p.lon};
+  const latM=(p.lat-gpsOrigem.lat)*111320,lonM=(p.lon-gpsOrigem.lon)*111320*Math.cos(gpsOrigem.lat*Math.PI/180),alvo={x:500+lonM*GPS_ESCALA,y:600-latM*GPS_ESCALA};
+  if(!gpsSuave)gpsSuave={...alvo};else{const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y),limite=Math.max(45,(p.accuracy||20)*GPS_ESCALA*1.5);if(salto<limite){gpsSuave.x+=(alvo.x-gpsSuave.x)*0.55;gpsSuave.y+=(alvo.y-gpsSuave.y)*0.55}}
+  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>2)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
+ }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
+ $('gpscount').textContent=gpsAmostras.length;
+ $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O desenho é aproximado; as cores usam os dBm medidos.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
+ /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
+ const leitura=ler();if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
+  if(!gpsPosicao)gpsPosicao={x:500,y:600};pts.push({x:gpsPosicao.x,y:gpsPosicao.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now();
  }
  draw();
 }
 let gpsUltimaMedicao=0;
 $('gpscal').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsCalibrando=true;gpsCalibrado=null;const am=[];$('gpsmsg').textContent='Calibrando GPS: permaneça parado por cerca de 10 segundos.';$('gpscal').disabled=true;let n=0;const coleta=()=>{const p=lerGps();if(p&&p.accuracy<=35)am.push(p);n++;$('gpscount').textContent=am.length;if(n>=6){clearInterval(gpsCalTimer);gpsCalibrando=false;$('gpscal').disabled=false;if(am.length<3){$('gpsmsg').textContent='Calibração não concluída. Tente em local aberto.';return}gpsCalibrado={lat:am.reduce((a,p)=>a+p.lat,0)/am.length,lon:am.reduce((a,p)=>a+p.lon,0)/am.length};$('gpsacc').textContent=Math.round(am.reduce((a,p)=>a+p.accuracy,0)/am.length)+' m';$('gpsmsg').textContent='GPS calibrado. Toque em Iniciar mapa e comece a caminhar.';}};coleta();gpsCalTimer=setInterval(coleta,1800);};
-$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,2000);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; o trajeto e o sinal serão desenhados automaticamente.';msg('GPS ativo: caminhe pelo local para preencher o mapa de calor.');};
+$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,1000);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; cada amostra Wi-Fi será colorida pelo dBm medido.';msg('GPS ativo: caminhe pelo local para preencher o mapa de calor.');};
 $('gpsstop').onclick=()=>{if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;if(gpsAmostras.length)$('gpsmsg').textContent='Mapeamento encerrado: '+gpsAmostras.length+' leituras GPS e '+pts.length+' pontos de sinal. Percurso aproximado '+gpsDist.toFixed(1)+' m.';draw()};
 let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
-const PARADAS=[[-80,226,59,50],[-71,245,130,32],[-64,242,197,0],[-55,34,179,94],[-30,42,179,166]];
-function cor(v){if(v<=-80)return[226,59,50];for(let i=1;i<PARADAS.length;i++){const a=PARADAS[i-1],b=PARADAS[i];if(v<=b[0]){const t=(v-a[0])/(b[0]-a[0]);return[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))}}return[42,179,166]}
+function cor(v){const hex=faixa(v)[1].slice(1);return[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))}
 const faixaDe=v=>{const a=Math.max(...v),b=Math.min(...v);return a===b?a+' dBm':a+' a '+b+' dBm'};
 const dentro=(p,q)=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y&&p.y<=q.y+q.h;
 const sinalDe=q=>{const v=pts.filter(p=>dentro(p,q)).map(p=>p.v);return v.length?media(v):null};
-/* degradê: cada leitura domina ao redor dela; longe de qualquer leitura a cor some */
-function calor(g,q){const N=14,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Math.ceil(q.h/N)),t=document.createElement('canvas');t.width=nx;t.height=ny;const tg=t.getContext('2d'),d=tg.createImageData(nx,ny),meus=pts.filter(p=>dentro(p,q));
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let n=0,s=0,perto=1e9;for(const p of meus){const d2=(p.x-x)**2+(p.y-y)**2,w=1/(d2+900)**1.6;n+=w*p.v;s+=w;perto=Math.min(perto,d2)}
-  const c=cor(n/s),o=(j*nx+i)*4,a=Math.max(0,Math.min(1,(330-Math.sqrt(perto))/170));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?170:240)}
+/* Cada região recebe a cor da leitura real mais próxima; não fazemos média de dBm nem inventamos medições. A área difusa é apenas referência visual entre amostras. */
+function calor(g,q){const N=10,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Math.ceil(q.h/N)),t=document.createElement('canvas');t.width=nx;t.height=ny;const tg=t.getContext('2d'),d=tg.createImageData(nx,ny),meus=pts.filter(p=>dentro(p,q));
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let perto=1e9,valor=null;for(const p of meus){const d2=(p.x-x)**2+(p.y-y)**2;if(d2<perto){perto=d2;valor=p.v}}
+  const o=(j*nx+i)*4;if(valor===null||perto>420**2){d.data[o+3]=0;continue}const c=cor(valor),a=Math.max(0,Math.min(1,(420-Math.sqrt(perto))/210));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?170:240)}
  tg.putImageData(d,0,0);g.drawImage(t,q.x,q.y,q.w,q.h)}
 function draw(){const{g,W,H}=tela($('c'));if(!W)return;
  const k=Math.min(W/mundo.w,H/mundo.h),ox=gpsPosicao?(W/2-gpsPosicao.x*k):(W-mundo.w*k)/2,oy=gpsPosicao?(H/2-gpsPosicao.y*k):(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
