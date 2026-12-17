@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -20,6 +24,9 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private var retorno: ValueCallback<Array<Uri>>? = null
     private var daCamera: Uri? = null
+    private lateinit var locationManager: LocationManager
+    @Volatile private var ultimaLocalizacao: Location? = null
+    private val gpsListener = LocationListener { ultimaLocalizacao = Location(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,9 +47,34 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
-        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        solicitarPermissaoGps()
     }
+
+    private fun solicitarPermissaoGps() {
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) iniciarGps() else requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+    }
+
+    private fun iniciarGps() {
+        try {
+            val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!fine && !coarse) return
+            val provider = if (fine && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+            locationManager.requestLocationUpdates(provider, 2000L, 0f, gpsListener, Looper.getMainLooper())
+            locationManager.getLastKnownLocation(provider)?.let { ultimaLocalizacao = Location(it) }
+        } catch (_: Exception) { }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1 && grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) iniciarGps()
+    }
+
+    override fun onResume() { super.onResume(); if (::locationManager.isInitialized) iniciarGps() }
+    override fun onPause() { if (::locationManager.isInitialized) try { locationManager.removeUpdates(gpsListener) } catch (_: Exception) {}; super.onPause() }
 
     /** Oferece a câmera (Android 10 ou mais novo) e a galeria. */
     private fun escolherFoto() {
@@ -75,6 +107,14 @@ class MainActivity : Activity() {
     }
 
     inner class Ponte {
+        @JavascriptInterface
+        fun location(): String {
+            val l = ultimaLocalizacao ?: return "null"
+            return JSONObject().put("lat", l.latitude).put("lon", l.longitude)
+                .put("accuracy", l.accuracy.toDouble()).put("time", l.time)
+                .put("provider", l.provider ?: "desconhecido").toString()
+        }
+
         /** Sinal real da rede conectada; "null" se não houver Wi-Fi. */
         @Suppress("DEPRECATION")
         @JavascriptInterface
