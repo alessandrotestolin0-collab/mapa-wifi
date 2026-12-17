@@ -122,7 +122,7 @@ function calor(g,q){const N=14,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Mat
   const c=cor(n/s),o=(j*nx+i)*4,a=Math.max(0,Math.min(1,(330-Math.sqrt(perto))/170));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?170:240)}
  tg.putImageData(d,0,0);g.drawImage(t,q.x,q.y,q.w,q.h)}
 function draw(){const{g,W,H}=tela($('c'));if(!W)return;
- const k=Math.min(W/mundo.w,H/mundo.h),ox=(W-mundo.w*k)/2,oy=(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
+ const k=Math.min(W/mundo.w,H/mundo.h),ox=gpsPosicao?(W/2-gpsPosicao.x*k):(W-mundo.w*k)/2,oy=gpsPosicao?(H/2-gpsPosicao.y*k):(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
  g.save();g.translate(ox,oy);g.scale(k,k);
  if(foto)g.drawImage(foto,0,0,mundo.w,mundo.h);
  else{g.strokeStyle='#141c2b';g.lineWidth=2;g.beginPath();for(let x=0;x<=mundo.w;x+=80){g.moveTo(x,0);g.lineTo(x,mundo.h)}for(let y=0;y<=mundo.h;y+=80){g.moveTo(0,y);g.lineTo(mundo.w,y)}g.stroke()}
