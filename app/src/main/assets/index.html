@@ -27,6 +27,7 @@ nav{display:flex;border-top:1px solid #1e2a40}nav button{background:none;border-
 .barra{display:grid;grid-template-columns:56px 1fr 40px;gap:8px;align-items:center;margin:7px 0;font-size:13px}.barra span:nth-child(2){height:10px;background:#22304b;border-radius:5px;overflow:hidden}.barra i{display:block;height:100%}
 #guia{position:fixed;inset:0;background:#0b1220;padding:28px 22px;display:flex;flex-direction:column;justify-content:center;gap:18px;z-index:5;overflow-y:auto}
 #guia h1{margin:0;font-size:26px}.p{display:flex;gap:14px}.p b{flex:none;width:34px;height:34px;border-radius:50%;background:#2f7cf6;display:grid;place-items:center}#guia button{flex:none;padding:16px}
+.gpsbox{background:#19171b;border:1px solid #39323a;border-radius:14px;padding:12px}.gpsbox strong{color:#ff9a45}.gpsstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:8px}.gpsstats b{display:block;font-size:17px}.gpsstats span{font-size:11px;color:#8fa0bc}
 .marca{font-weight:800;font-size:17px}.marca b{color:#fff}.marca i{font-style:normal;background:linear-gradient(90deg,#f5102f,#ff6a00,#ffc400);-webkit-background-clip:text;color:transparent}
 #rede{font-size:13px}header img{flex:none}
 .pri,.p b{background:linear-gradient(90deg,#e8102c,#ff6a00)!important;color:#fff}
@@ -50,6 +51,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>-80</span><span>-70</span><span>-60</span><span>-50</span><span>-40</span><span>-30</span></div><p id="msg" role="status">Arraste o dedo para desenhar o primeiro cômodo.</p>
+<div class="gpsbox"><strong>Teste experimental de GPS</strong><p id="gpsmsg" class="mut">Aguardando localização do celular. O GPS interno pode variar vários metros.</p><div class="gpsstats"><div><b id="gpsacc">--</b><span>Precisão</span></div><div><b id="gpsdist">0 m</b><span>Percurso</span></div><div><b id="gpscount">0</b><span>Amostras</span></div></div><div class="b" style="margin-top:8px"><button id="gpsstart" class="pri">Iniciar teste GPS</button><button id="gpsstop">Finalizar</button></div></div>
 <div class="b" id="modos"><button data-m="comodo" class="pri">+ Cômodo</button><button data-m="andar">Andar e medir</button><button data-m="rot">Roteador</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Novo mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
@@ -78,6 +80,12 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
  hist.push(atual);if(hist.length>60)hist.shift();const ok=hist.filter(v=>v!==null);$('media').textContent=ok.length?media(ok)+' dBm':'--';
  $('vivo').textContent=l?`● ${l.rssi} dBm · ${f[2]}`:'● Sem Wi-Fi';$('vivo').style.color=f?f[1]:'#e23b32';
  grafico()}
+function lerGps(){try{return JSON.parse(window.AndroidWifi.location())}catch(e){return null}}
+const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/180,dp=(b.lat-a.lat)*Math.PI/180,dl=(b.lon-a.lon)*Math.PI/180;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
+let gpsTimer=null,gpsAmostras=[],gpsDist=0;
+function amostrarGps(){const p=lerGps();if(!p){$('gpsmsg').textContent='Sem localização. Ative a localização do celular e aguarde.';return}const anterior=gpsAmostras[gpsAmostras.length-1];if(anterior)gpsDist+=distancia(anterior,p);gpsAmostras.push(p);$('gpsacc').textContent=Math.round(p.accuracy)+' m';$('gpsdist').textContent=gpsDist.toFixed(1)+' m';$('gpscount').textContent=gpsAmostras.length;$('gpsmsg').textContent=(p.accuracy<=10?'Precisão boa para teste externo.':p.accuracy<=25?'Precisão moderada.':'Precisão baixa: aguarde ou teste em área aberta.')+' Fonte: '+p.provider+'.'}
+$('gpsstart').onclick=()=>{if(gpsTimer)return;gpsAmostras=[];gpsDist=0;amostrarGps();gpsTimer=setInterval(amostrarGps,2000);$('gpsmsg').textContent='Teste iniciado. Caminhe em linha reta e depois retorne ao ponto inicial.'};
+$('gpsstop').onclick=()=>{if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsAmostras.length)$('gpsmsg').textContent='Teste encerrado: '+gpsAmostras.length+' amostras. Percurso acumulado '+gpsDist.toFixed(1)+' m. GPS experimental; não equivale a posição precisa na planta.'};
 let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
 const PARADAS=[[-80,226,59,50],[-71,245,130,32],[-64,242,197,0],[-55,34,179,94],[-30,42,179,166]];
 function cor(v){if(v<=-80)return[226,59,50];for(let i=1;i<PARADAS.length;i++){const a=PARADAS[i-1],b=PARADAS[i];if(v<=b[0]){const t=(v-a[0])/(b[0]-a[0]);return[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))}}return[42,179,166]}
