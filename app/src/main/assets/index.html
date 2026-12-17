@@ -13,8 +13,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #hist{width:100%;height:90px;display:block}
 .esc{display:grid;grid-template-columns:14px 66px 1fr;gap:6px 10px;align-items:center;font-size:13px}.esc i{width:14px;height:14px;border-radius:4px}
 #tmapa{padding:0;gap:0;overflow:hidden}
-#c{touch-action:none}#area{flex:1;min-height:0;position:relative;background:#f7f9fc}#c{position:absolute;inset:0;width:100%;height:100%}
-#vivo{position:absolute;top:10px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
+#c{touch-action:none}#tmapa #area{background:#05070c}
+#escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#08101c;background:linear-gradient(90deg,#e23b32,#f58220 22%,#f2c500 38%,#22b35e 55%,#2ab3a6)}
+#folha{position:fixed;left:0;right:0;bottom:0;background:#141d30;border-radius:20px 20px 0 0;padding:18px 16px;z-index:4;box-shadow:0 -10px 30px #000a}#nome{width:100%;font:600 18px system-ui;padding:12px;border-radius:12px;border:1px solid #33466b;background:#0b1220;color:#fff}
+#sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#sug button{flex:none;padding:8px 12px}#resumo td{padding:8px 4px;border-top:1px solid #22304b}
+#area{flex:1;min-height:0;position:relative;background:#f7f9fc}#c{position:absolute;inset:0;width:100%;height:100%}
+#vivo{pointer-events:none;position:absolute;bottom:8px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
 .leg{display:flex;justify-content:space-around;font-size:12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .pe{padding:10px 16px;display:flex;flex-direction:column;gap:8px}#msg{margin:0;font-size:13px;color:#c3cee0}
 .b{display:flex;gap:8px}button{font:600 14px system-ui;border:0;border-radius:12px;padding:12px 6px;background:#22304b;color:#eef2f8;flex:1}
@@ -23,14 +27,19 @@ nav{display:flex;border-top:1px solid #1e2a40}nav button{background:none;border-
 .barra{display:grid;grid-template-columns:56px 1fr 40px;gap:8px;align-items:center;margin:7px 0;font-size:13px}.barra span:nth-child(2){height:10px;background:#22304b;border-radius:5px;overflow:hidden}.barra i{display:block;height:100%}
 #guia{position:fixed;inset:0;background:#0b1220;padding:28px 22px;display:flex;flex-direction:column;justify-content:center;gap:18px;z-index:5;overflow-y:auto}
 #guia h1{margin:0;font-size:26px}.p{display:flex;gap:14px}.p b{flex:none;width:34px;height:34px;border-radius:50%;background:#2f7cf6;display:grid;place-items:center}#guia button{flex:none;padding:16px}
+.marca{font-weight:800;font-size:17px}.marca b{color:#fff}.marca i{font-style:normal;background:linear-gradient(90deg,#f5102f,#ff6a00,#ffc400);-webkit-background-clip:text;color:transparent}
+#rede{font-size:13px}header img{flex:none}
+.pri,.p b{background:linear-gradient(90deg,#e8102c,#ff6a00)!important;color:#fff}
+nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body,#guia{background:#0c0b0d}header,nav{border-color:#2a262b}
+.card,.tres div,#folha{background:#19171b}button{background:#2b272e}
 </style></head><body>
-<div id="guia"><h1>Como mapear o Wi-Fi</h1>
+<div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app mede só a rede em que o celular está.</div></div></div>
-<div class="p"><b>2</b><div><strong>Mostre o ambiente</strong><div class="mut">Na aba Mapa, fotografe a planta ou um desenho no papel, visto de cima. Ou desenhe os cômodos com o dedo.</div></div></div>
-<div class="p"><b>3</b><div><strong>Caminhe e toque</strong><div class="mut">Pare em um ponto, espere 3 segundos e toque no mapa onde você está.</div></div></div>
-<div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostre ao cliente onde o sinal está bom ou ruim.</div></div></div>
+<div class="p"><b>2</b><div><strong>Desenhe o cômodo</strong><div class="mut">Na aba Mapa, arraste o dedo para desenhar o cômodo e dê um nome.</div></div></div>
+<div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Mantenha o dedo no mapa onde você está e arraste conforme anda. O sinal é gravado a cada segundo.</div></div></div>
+<div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
-<header><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2f7cf6" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.3a5 5 0 0 1 6 0"/><path d="M12 20h.01"/></svg><div><div id="rede">Mapa Wi-Fi</div><div id="det"></div></div></header>
+<header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
 <main>
 <section class="tela" id="tsinal">
 <div class="card" id="medidor"><svg viewBox="0 0 220 130"><path d="M20 115A90 90 0 0 1 200 115" fill="none" stroke="#22304b" stroke-width="18" stroke-linecap="round"/><path id="arco" d="M20 115A90 90 0 0 1 200 115" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><text id="pc" x="110" y="96" text-anchor="middle" fill="#eef2f8" font-size="44" font-weight="800">--</text><text id="v" x="110" y="120" text-anchor="middle" fill="#8fa0bc" font-size="14"></text></svg><div id="q"></div><p id="expl"></p></div>
@@ -40,10 +49,11 @@ nav{display:flex;border-top:1px solid #1e2a40}nav button{background:none;border-
 </section>
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
-<div class="pe"><div class="leg" id="leg"></div><p id="msg" role="status">Pare em um ponto da casa e toque no mapa onde você está.</p>
-<div class="b" id="modos"><button data-m="medir" class="pri">Medir</button><button data-m="comodo">Desenhar cômodo</button><button data-m="rot">Roteador</button></div>
+<div class="pe"><div id="escala"><b>dBm</b><span>-80</span><span>-70</span><span>-60</span><span>-50</span><span>-40</span><span>-30</span></div><p id="msg" role="status">Arraste o dedo para desenhar o primeiro cômodo.</p>
+<div class="b" id="modos"><button data-m="comodo" class="pri">+ Cômodo</button><button data-m="andar">Andar e medir</button><button data-m="rot">Roteador</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Novo mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
+<div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, ande pelo cômodo com o dedo no mapa, acompanhando onde você está.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
 </section>
 <section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
 </main>
@@ -52,7 +62,7 @@ nav{display:flex;border-top:1px solid #1e2a40}nav button{background:none;border-
 const $=id=>document.getElementById(id);
 const F=[[-60,'#22b35e','Bom','Ótimo para vídeos, chamadas e jogos.'],[-67,'#f2c500','Médio','Funciona bem para navegar e assistir vídeos.'],[-75,'#f58220','Fraco','Pode travar em vídeos e chamadas.'],[-999,'#e23b32','Ruim','Conexão instável ou caindo neste local.']];
 const faixa=v=>F.find(f=>v>=f[0]),pct=v=>Math.max(0,Math.min(100,Math.round((v+90)*100/50)));
-let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='medir',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
+let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='comodo',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
 const ler=()=>{try{return JSON.parse(window.AndroidWifi.read())}catch(e){return null}};
 const msg=t=>$('msg').textContent=t,media=a=>Math.round(a.reduce((s,v)=>s+v,0)/a.length);
 function tela(cv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1,g=cv.getContext('2d');cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);return{g,W,H}}
@@ -68,51 +78,77 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
  hist.push(atual);if(hist.length>60)hist.shift();const ok=hist.filter(v=>v!==null);$('media').textContent=ok.length?media(ok)+' dBm':'--';
  $('vivo').textContent=l?`● ${l.rssi} dBm · ${f[2]}`:'● Sem Wi-Fi';$('vivo').style.color=f?f[1]:'#e23b32';
  grafico()}
-let vis={k:1,x:0,y:0};
+let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
+const PARADAS=[[-80,226,59,50],[-71,245,130,32],[-64,242,197,0],[-55,34,179,94],[-30,42,179,166]];
+function cor(v){if(v<=-80)return[226,59,50];for(let i=1;i<PARADAS.length;i++){const a=PARADAS[i-1],b=PARADAS[i];if(v<=b[0]){const t=(v-a[0])/(b[0]-a[0]);return[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))}}return[42,179,166]}
+const faixaDe=v=>{const a=Math.max(...v),b=Math.min(...v);return a===b?a+' dBm':a+' a '+b+' dBm'};
+const dentro=(p,q)=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y&&p.y<=q.y+q.h;
+const sinalDe=q=>{const v=pts.filter(p=>dentro(p,q)).map(p=>p.v);return v.length?media(v):null};
+/* degradê: cada leitura domina ao redor dela; longe de qualquer leitura a cor some */
+function calor(g,q){const N=14,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Math.ceil(q.h/N)),t=document.createElement('canvas');t.width=nx;t.height=ny;const tg=t.getContext('2d'),d=tg.createImageData(nx,ny),meus=pts.filter(p=>dentro(p,q));
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let n=0,s=0,perto=1e9;for(const p of meus){const d2=(p.x-x)**2+(p.y-y)**2,w=1/(d2+900)**1.6;n+=w*p.v;s+=w;perto=Math.min(perto,d2)}
+  const c=cor(n/s),o=(j*nx+i)*4,a=Math.max(0,Math.min(1,(330-Math.sqrt(perto))/170));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?170:240)}
+ tg.putImageData(d,0,0);g.drawImage(t,q.x,q.y,q.w,q.h)}
 function draw(){const{g,W,H}=tela($('c'));if(!W)return;
  const k=Math.min(W/mundo.w,H/mundo.h),ox=(W-mundo.w*k)/2,oy=(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
- g.save();g.translate(ox,oy);g.scale(k,k);g.beginPath();g.rect(0,0,mundo.w,mundo.h);g.clip();
+ g.save();g.translate(ox,oy);g.scale(k,k);
  if(foto)g.drawImage(foto,0,0,mundo.w,mundo.h);
- else{g.strokeStyle='#e1e7f0';g.lineWidth=2;g.beginPath();for(let x=0;x<=mundo.w;x+=80){g.moveTo(x,0);g.lineTo(x,mundo.h)}for(let y=0;y<=mundo.h;y+=80){g.moveTo(0,y);g.lineTo(mundo.w,y)}g.stroke()}
- for(const p of pts){const c=faixa(p.v)[1],r=g.createRadialGradient(p.x,p.y,0,p.x,p.y,170);r.addColorStop(0,c+'cc');r.addColorStop(.55,c+'77');r.addColorStop(1,c+'00');g.fillStyle=r;g.fillRect(p.x-170,p.y-170,340,340)}
+ else{g.strokeStyle='#141c2b';g.lineWidth=2;g.beginPath();for(let x=0;x<=mundo.w;x+=80){g.moveTo(x,0);g.lineTo(x,mundo.h)}for(let y=0;y<=mundo.h;y+=80){g.moveTo(0,y);g.lineTo(mundo.w,y)}g.stroke()}
+ for(const q of comodos){g.fillStyle=foto?'#3a455a55':'#262e3d';g.fillRect(q.x,q.y,q.w,q.h);if(sinalDe(q)!==null)calor(g,q)}
+ for(const p of pts)if(!comodos.some(q=>dentro(p,q))){const c=cor(p.v).join(),r=g.createRadialGradient(p.x,p.y,0,p.x,p.y,170);r.addColorStop(0,`rgba(${c},.9)`);r.addColorStop(1,`rgba(${c},0)`);g.fillStyle=r;g.fillRect(p.x-170,p.y-170,340,340)}
  g.restore();
- const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';
- for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#0b1220';g.lineWidth=3;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(q.n){g.fillStyle='#0b1220';g.font='700 13px system-ui';g.fillText(q.n,X(q.x+q.w/2),Y(q.y)+14)}}
+ const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+ const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
- g.font='700 11px system-ui';
- for(const p of pts){bola(p,16,'#fff');bola(p,14,faixa(p.v)[1]);g.fillStyle='#0b1220';g.fillText(p.v,X(p.x),Y(p.y))}
- if(rot){bola(rot,15,'#fff');bola(rot,13,'#2f7cf6');g.fillStyle='#fff';g.font='800 14px system-ui';g.fillText('R',X(rot.x),Y(rot.y))}
- if(!pts.length&&!comodos.length&&!foto&&!rot){g.fillStyle='#5a6b86';g.font='600 15px system-ui';g.fillText('Toque onde você está para medir',W/2,H/2)}}
+ for(const p of pts){bola(p,6,'#fff');bola(p,4,`rgb(${cor(p.v)})`)}
+ for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const v=sinalDe(q),cx=X(q.x+q.w/2),cy=Y(q.y+q.h/2);
+  const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(v===null?'sem medição':faixaDe(vs),cx,ty+17,'700 12px system-ui')}
+ if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
+ if(!pts.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.fillText('Arraste o dedo para desenhar um cômodo',W/2,H/2)}}
 const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
+/* encosta nas paredes dos cômodos vizinhos */
+const ima=(v,eixo,lado)=>{for(const q of comodos)for(const b of[q[eixo],q[eixo]+q[lado]])if(Math.abs(v-b)<35)return b;return v};
+function retangulo(a,b){const x0=ima(Math.min(a.x,b.x),'x','w'),x1=ima(Math.max(a.x,b.x),'x','w'),y0=ima(Math.min(a.y,b.y),'y','h'),y1=ima(Math.max(a.y,b.y),'y','h');return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+function abrir(q){editando=q;$('nome').value=q.n||'';$('nome').placeholder='Cômodo '+(comodos.length+(q.n?0:1));$('folha').hidden=false}
+function salvar(){const q=editando;q.n=$('nome').value.trim()||q.n||$('nome').placeholder;if(!comodos.includes(q)){comodos.push(q);feitos.push('c')}$('folha').hidden=true;$('nome').blur();editando=null;novoRet=null;draw();return q}
+$('so').onclick=()=>{const q=salvar();msg(q.n+' salvo. Desenhe o próximo ou toque em Andar e medir.')};
+$('medirc').onclick=()=>{const q=salvar();escolher('andar');msg(q.n+': ponha o dedo onde você está e arraste enquanto anda.')};
+/* grava o sinal real onde o dedo está */
+function gravar(){atualizar();if(!dedo)return;if(atual===null)return msg('Sem Wi-Fi nesse ponto ou celular desconectado.');pts.push({...dedo,v:atual});traco++;const q=comodos.find(c=>dentro(dedo,c));msg(`${q?q.n:'Ponto'}: ${atual} dBm, sinal ${faixa(atual)[2].toLowerCase()}. ${traco} leituras neste trajeto.`);draw()}
+function soltar(){if(!relogio)return;clearInterval(relogio);relogio=null;dedo=null;if(traco)feitos.push({pontos:traco});traco=0}
+for(const n of['Sala','Cozinha','Quarto','Suíte','Banheiro','Garagem','Escritório','Varanda']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const iguais=comodos.filter(q=>q!==editando&&q.n.startsWith(n)).length;$('nome').value=iguais?n+' '+(iguais+1):n};$('sug').append(b)}
 let ini=null;
-$('c').onpointerdown=e=>{ini=ponto(e);$('c').setPointerCapture(e.pointerId)};
-$('c').onpointermove=e=>{if(!ini||modo!='comodo')return;const p=ponto(e);novoRet={x:Math.min(ini.x,p.x),y:Math.min(ini.y,p.y),w:Math.abs(p.x-ini.x),h:Math.abs(p.y-ini.y)};draw()};
-$('c').onpointercancel=()=>{ini=null;novoRet=null;draw()};
-$('c').onpointerup=e=>{if(!ini)return;const p=ponto(e);ini=null;
- if(modo=='medir'){atualizar();if(atual===null)msg('Sem Wi-Fi. Conecte o celular para medir.');else{pts.push({...p,v:atual});feitos.push('p');msg(`Ponto ${pts.length}: ${atual} dBm, sinal ${faixa(atual)[2].toLowerCase()}.`)}}
- else if(modo=='rot'){feitos.push({rot});rot=p;msg('Roteador marcado.')}
- else if(novoRet&&novoRet.w>60&&novoRet.h>60){comodos.push({...novoRet,n:'Cômodo '+(comodos.length+1)});feitos.push('c');msg('Cômodo desenhado.')}
+$('c').onpointerdown=e=>{if(!$('folha').hidden||relogio)return;const p=ponto(e);$('c').setPointerCapture(e.pointerId);
+ if(modo=='andar'){dedo=p;traco=0;gravar();relogio=setInterval(gravar,1000)}else ini=p};
+$('c').onpointermove=e=>{if(relogio){dedo=ponto(e);return}if(!ini||modo!='comodo')return;novoRet=retangulo(ini,ponto(e));draw()};
+$('c').onpointercancel=()=>{soltar();ini=null;novoRet=null;draw()};
+$('c').onpointerup=e=>{if(relogio)return soltar();if(!ini)return;const p=ponto(e),toque=Math.hypot(p.x-ini.x,p.y-ini.y)<30;ini=null;const q=comodos.find(c=>dentro(p,c));
+ if(modo=='rot'){feitos.push({rot});rot=p;msg('Roteador marcado.')}
+ else if(toque&&q){novoRet=null;return abrir(q)}
+ else if(novoRet&&novoRet.w>80&&novoRet.h>80){draw();return abrir(novoRet)}
  else msg('Arraste o dedo de um canto ao outro do cômodo.');
  novoRet=null;draw()};
-const DICA={medir:'Pare em um ponto, espere 3 segundos e toque onde você está.',comodo:'Arraste o dedo de um canto ao outro do cômodo.',rot:'Toque no lugar onde fica o roteador.'};
-for(const b of $('modos').children)b.onclick=()=>{modo=b.dataset.m;for(const o of $('modos').children)o.className=o===b?'pri':'';msg(DICA[modo])};
+const DICA={comodo:'Arraste para desenhar. Toque em um cômodo para renomear.',andar:'Ponha o dedo onde você está e arraste enquanto anda devagar.',rot:'Toque no lugar onde fica o roteador.'};
+function escolher(m){soltar();modo=m;for(const o of $('modos').children)o.className=o.dataset.m===m?'pri':''}
+for(const b of $('modos').children)b.onclick=()=>{escolher(b.dataset.m);msg(DICA[modo])};
 $('foto').onclick=()=>{if(pts.length||comodos.length||rot)return msg('Para trocar a foto, apague primeiro em Novo mapa.');$('arq').click()};
 $('arq').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),t=document.createElement('canvas');t.width=im.width*s;t.height=im.height*s;t.getContext('2d').drawImage(im,0,0,t.width,t.height);foto=t;mundo={w:1000,h:1000*t.height/t.width};URL.revokeObjectURL(url);msg('Foto carregada. Toque onde você está para medir.');draw()};
+ im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),t=document.createElement('canvas');t.width=im.width*s;t.height=im.height*s;t.getContext('2d').drawImage(im,0,0,t.width,t.height);foto=t;mundo={w:1000,h:1000*t.height/t.width};URL.revokeObjectURL(url);msg('Foto carregada. Desenhe os cômodos sobre ela.');draw()};
  im.onerror=()=>msg('Não consegui abrir essa imagem. Tente outra.');im.src=url;e.target.value=''};
-$('undo').onclick=()=>{const u=feitos.pop();if(!u)return msg('Nada para desfazer.');if(u=='p')pts.pop();else if(u=='c')comodos.pop();else rot=u.rot;msg('Desfeito.');draw()};
+$('undo').onclick=()=>{soltar();const u=feitos.pop();if(!u)return msg('Nada para desfazer.');if(u=='c')comodos.pop();else if(u.pontos)pts.splice(-u.pontos);else rot=u.rot;msg('Desfeito.');draw()};
 $('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque de novo em Novo mapa para apagar este.')}
- apagar=0;pts=[];comodos=[];rot=null;feitos=[];foto=null;mundo={w:1000,h:1200};msg('Mapa apagado.');draw()};
-function resumo(){const r=$('resumo');if(pts.length<5){r.innerHTML='<div class="card"><h2>Ainda não há resumo</h2><p class="mut">Vá na aba Mapa e toque nos lugares onde você está. O resumo aparece com 5 pontos ou mais.</p></div>';return}
+ apagar=0;soltar();pts=[];comodos=[];rot=null;feitos=[];foto=null;mundo={w:1000,h:1200};$('folha').hidden=true;escolher('comodo');msg('Mapa apagado. Desenhe o primeiro cômodo.');draw()};
+function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ const lista=comodos.length?`<div class="card"><h2>Sinal por cômodo (melhor a pior)</h2><table style="width:100%;border-collapse:collapse">${comodos.map(q=>{const v=sinalDe(q),f=v===null?null:faixa(v);return `<tr><td>${esc(q.n)}</td><td style="color:${f?f[1]:'#8fa0bc'};font-weight:700">${f?f[2]:'Sem medição'}</td><td style="text-align:right">${f?faixaDe(pts.filter(p=>dentro(p,q)).map(p=>p.v)):''}</td></tr>`}).join('')}</table></div>`:'';
+ if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Vá na aba Mapa, desenhe um cômodo e toque em Salvar e andar.</p></div>';return}
  const tot=pts.length,n=F.map(f=>pts.filter(p=>faixa(p.v)===f).length),bom=Math.round((n[0]+n[1])*100/tot),mau=(n[2]+n[3])/tot;
  const dica=mau<.15?'A cobertura está boa nos pontos medidos.':mau<.4?'Há pontos fracos. Teste o roteador em um lugar mais central e alto, longe de paredes grossas e espelhos, e meça de novo.':'Muitos pontos estão fracos. Vale mudar o roteador de lugar ou instalar um repetidor ou rede mesh, entre o roteador e a área fraca.';
- r.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:52px;font-weight:800;color:${bom>=85?'#22b35e':bom>=60?'#f2c500':'#e23b32'}">${bom}%</div><div>dos pontos com sinal bom ou médio</div></div>
+ r.innerHTML=lista+`<div class="card" style="text-align:center"><div style="font-size:52px;font-weight:800;color:${bom>=85?'#22b35e':bom>=60?'#f2c500':'#e23b32'}">${bom}%</div><div>dos pontos com sinal bom ou médio</div></div>
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();draw();grafico()};
 $('ok').onclick=()=>$('guia').hidden=true;
-$('leg').innerHTML=F.map(f=>`<span><i style="background:${f[1]}"></i>${f[2]}</span>`).join('');
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 atualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>

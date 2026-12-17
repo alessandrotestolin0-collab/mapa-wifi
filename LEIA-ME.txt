@@ -4,8 +4,8 @@ Baixar: aba Releases do repositório, arquivo MapaWifi.apk.
 
 Usar
 1. Conecte no Wi-Fi do local e permita Localização.
-2. Aba Mapa: use Foto do local (planta ou desenho visto de cima) ou Desenhar cômodo.
-3. Pare em um ponto, espere 3 segundos e toque onde você está.
+2. Aba Mapa: arraste para desenhar um cômodo, dê o nome e toque em Salvar e andar.
+3. Ande devagar com o dedo no mapa onde você está; o sinal é gravado a cada segundo.
 4. Aba Resumo: resultado para mostrar ao cliente.
 
 Limites

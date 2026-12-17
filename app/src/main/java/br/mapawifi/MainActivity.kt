@@ -28,7 +28,7 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.addJavascriptInterface(Ponte(), "AndroidWifi")
         web.fitsSystemWindows = true
-        web.setBackgroundColor(0xFF0B1220.toInt())
+        web.setBackgroundColor(0xFF0C0B0D.toInt())
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams): Boolean {
