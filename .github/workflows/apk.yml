@@ -1,5 +1,7 @@
 name: Gerar APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -12,3 +14,9 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: MapaWifi-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - name: Publicar o APK para download direto
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk MapaWifi.apk
+          gh release create "v${{ github.run_number }}" MapaWifi.apk --title "Mapa Wi-Fi v${{ github.run_number }}" --notes "Abra no celular e toque em MapaWifi.apk." --latest
