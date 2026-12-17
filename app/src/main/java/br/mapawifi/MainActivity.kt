@@ -26,7 +26,18 @@ class MainActivity : Activity() {
     private var daCamera: Uri? = null
     private lateinit var locationManager: LocationManager
     @Volatile private var ultimaLocalizacao: Location? = null
-    private val gpsListener = LocationListener { ultimaLocalizacao = Location(it) }
+    private val gpsListener = LocationListener { nova ->
+        val atual = ultimaLocalizacao
+        // Prefere a posição mais precisa; evita que uma posição antiga ou grosseira
+        // substitua uma leitura GPS melhor.
+        if (atual == null || nova.time >= atual.time - 5_000L ||
+            (nova.accuracy < atual.accuracy && nova.time >= atual.time - 30_000L)) {
+            if (atual == null || nova.accuracy <= atual.accuracy ||
+                nova.time > atual.time + 5_000L) {
+                ultimaLocalizacao = Location(nova)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,9 +73,30 @@ class MainActivity : Activity() {
             val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
             val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
             if (!fine && !coarse) return
-            val provider = if (fine && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-            locationManager.requestLocationUpdates(provider, 2000L, 0f, gpsListener, Looper.getMainLooper())
-            locationManager.getLastKnownLocation(provider)?.let { ultimaLocalizacao = Location(it) }
+            // Usa os provedores disponíveis no aparelho. Em ambientes internos,
+            // a localização por rede pode ser melhor que o GPS; ao ar livre, o GPS
+            // normalmente oferece mais precisão.
+            val provedores = mutableListOf<String>()
+            if (fine && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                provedores.add(LocationManager.GPS_PROVIDER)
+            }
+            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                provedores.add(LocationManager.NETWORK_PROVIDER)
+            }
+            for (provider in provedores) {
+                try {
+                    locationManager.getLastKnownLocation(provider)?.let { nova ->
+                        val atual = ultimaLocalizacao
+                        if (atual == null || nova.accuracy < atual.accuracy ||
+                            nova.time > atual.time + 5_000L) {
+                            ultimaLocalizacao = Location(nova)
+                        }
+                    }
+                    locationManager.requestLocationUpdates(
+                        provider, 2000L, 0f, gpsListener, Looper.getMainLooper()
+                    )
+                } catch (_: Exception) { }
+            }
         } catch (_: Exception) { }
     }
 
