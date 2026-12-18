@@ -38,8 +38,8 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Inicie o mapa e caminhe pelo ambiente</strong><div class="mut">O GPS combinado pode ajudar a desenhar um percurso aproximado ao ar livre; em ambientes internos pode falhar.</div></div></div>
-<div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS é apenas apoio de posição; cada cor representa o dBm real medido.</div></div></div>
+<div class="p"><b>2</b><div><strong>Desenhe os cômodos</strong><div class="mut">Arraste o dedo no mapa e dê um nome. Se quiser, use uma foto da planta ou um desenho.</div></div></div>
+<div class="p"><b>3</b><div><strong>Meça andando</strong><div class="mut">Em Trajeto, toque no mapa onde você está, ande devagar e toque de novo a cada virada. Em Ponto fixo, fique parado 5 segundos.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
 <header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
@@ -51,13 +51,13 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div class="card"><h2>O que cada cor significa</h2><div class="esc" id="esc"></div></div>
 </section>
 <section class="tela" id="tmapa" hidden>
-<div id="area"><video id="cam" autoplay muted playsinline></video><canvas id="c"></canvas><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
-<div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Inicie o mapa e caminhe. O trajeto é aproximado; as cores seguem as leituras reais de dBm.</p>
-<div class="gpsbox"><strong>Calibração pela câmera</strong><p id="gpsmsg" class="mut">Ligue a câmera e calibre a escala caminhando 2 metros em linha reta, sem girar o celular.</p><div class="gpsstats"><div><b id="gpsacc">Câmera</b><span>Fonte de posição</span></div><div><b id="gpsdist">0 m</b><span>Percurso estimado</span></div><div><b id="gpscount">0</b><span>Pontos dBm</span></div></div><div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="distcal" class="mut">Distância conhecida</label><input id="distcal" type="number" min="0.5" max="20" step="0.5" value="2" style="width:76px;padding:8px;border-radius:8px;background:#0c0b0d;color:white;border:1px solid #51434b"><span class="mut">metros</span></div><div class="b" style="margin-top:8px"><button id="gpscal">Marcar início</button><button id="gpsstart" class="pri">Iniciar mapa</button><button id="gpsstop">Parar</button></div></div>
-
-<div class="b"><button id="camera">Ligar câmera traseira</button><button id="novo">Limpar mapa</button></div><div id="camcontroles"><label for="opacidade">Transparência do mapa</label><input id="opacidade" type="range" min="35" max="100" value="88"><strong id="opacidadevalor">88%</strong></div>
+<div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
+<div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Desenhe o primeiro cômodo: arraste o dedo de um canto ao outro.</p>
+<div class="b" id="modos"><button data-m="comodo" class="pri">+ Cômodo</button><button data-m="trajeto">Trajeto</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
+<div class="b"><button id="fim" class="pri" hidden>Terminar trajeto</button></div>
+<div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
-<div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">O trajeto é automático pelo GPS; não é necessário marcar posições na tela.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
+<div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, escolha Trajeto e toque no mapa onde você está.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
 </section>
 <section class="tela" id="tcanal24" hidden>
 <div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura não altera o roteador.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
@@ -94,46 +94,6 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
  hist.push(atual);if(hist.length>60)hist.shift();const ok=hist.filter(v=>v!==null);$('media').textContent=ok.length?media(ok)+' dBm':'--';
  $('vivo').textContent=l?`● ${l.rssi} dBm · ${f[2]}`:'● Sem Wi-Fi';$('vivo').style.color=f?f[1]:'#e23b32';
  grafico()}
-function lerGps(){try{return JSON.parse(window.AndroidWifi.location())}catch(e){return null}}
-const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/180,dp=(b.lat-a.lat)*Math.PI/180,dl=(b.lon-a.lon)*Math.PI/180;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
-let mapaAtivo=false;let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
-const GPS_ESCALA=10;
-function amostrarGps(){
- const p=lerGps();let gpsAceito=false;
- if(!visualAtivo&&p&&Number.isFinite(p.accuracy)&&p.accuracy<=65&&Date.now()-p.time<20000){
-  const anterior=gpsAmostras[gpsAmostras.length-1];if(anterior)gpsDist+=distancia(anterior,p);gpsAmostras.push(p);gpsAceito=true;
-  $('gpsacc').textContent=Math.round(p.accuracy)+' m';$('gpsdist').textContent=gpsDist.toFixed(1)+' m';
-  if(!gpsOrigem)gpsOrigem=gpsCalibrado||{lat:p.lat,lon:p.lon};
-  const latM=(p.lat-gpsOrigem.lat)*111320,lonM=(p.lon-gpsOrigem.lon)*111320*Math.cos(gpsOrigem.lat*Math.PI/180),alvo={x:500+lonM*GPS_ESCALA,y:600-latM*GPS_ESCALA};
-  if(!gpsSuave)gpsSuave={...alvo};else{
-   const salto=Math.hypot(alvo.x-gpsSuave.x,alvo.y-gpsSuave.y);
-   // Suaviza oscilações sem congelar o desenho quando o técnico realmente caminha.
-   const peso=Math.max(0.35,Math.min(0.85,24/Math.max(12,p.accuracy||20)));
-   if(salto<Math.max(220,(p.accuracy||20)*GPS_ESCALA*5)){
-    gpsSuave.x+=(alvo.x-gpsSuave.x)*peso;gpsSuave.y+=(alvo.y-gpsSuave.y)*peso;
-   }
-  }
-  if(!visualAtivo){gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});}
- }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
- $('gpscount').textContent=pts.length;
- $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto GPS é aproximado; a linha mostra o caminho registrado e os pontos mostram leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
- /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
- const leitura=ler();if(!visualAtivo&&leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
-  if(!gpsPosicao)gpsPosicao={x:500,y:600};pts.push({x:gpsPosicao.x,y:gpsPosicao.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now();
- }
- draw();
-}
-let gpsUltimaMedicao=0;
-$('gpscal').onclick=()=>{
- if(!fluxoCamera||!visualAtivo){$('gpsmsg').textContent='Primeiro ligue a câmera traseira. A calibração usa somente a imagem.';return}
- if(!calibracaoCamera){calibracaoCamera={x:visualPos.x,y:visualPos.y,base:VESCALA};$('gpscal').textContent='Marcar fim';$('gpsmsg').textContent='Início marcado. Caminhe exatamente '+$('distcal').value+' metros em linha reta, sem girar o celular e mantendo referências visíveis.';return}
- const metros=Number($('distcal').value),delta=Math.hypot(visualPos.x-calibracaoCamera.x,visualPos.y-calibracaoCamera.y);
- if(!Number.isFinite(metros)||metros<.5||metros>20||delta<8){$('gpsmsg').textContent='Calibração insuficiente. Repita caminhando em linha reta com boa textura na imagem.';return}
- const pixels=delta/calibracaoCamera.base;VESCALA=Math.max(.15,Math.min(18,metros*100/pixels));calibracaoCamera=null;$('gpscal').textContent='Marcar início';$('gpsmsg').textContent='Escala calibrada pela câmera. A distância ainda é estimada e pode variar com luz, textura e perspectiva.';
-};
-$('gpsstart').onclick=()=>{if(mapaAtivo||gpsCalibrando)return;if(!fluxoCamera){$('gpsmsg').textContent='Ligue a câmera antes de iniciar o teste.';return}mapaAtivo=true;gpsAmostras=[];gpsDist=0;distanciaVisual=0;gpsOrigem=null;gpsPosicao={...visualPos};gpsSuave=null;gpsTrilha=[];pts=[];gpsUltimaMedicao=0;gpsTimer=setInterval(amostrarGps,500);$('gpsmsg').textContent='TESTE EM ANDAMENTO: percurso e leituras de sinal sendo registrados.';$('gpsstart').textContent='Teste iniciado';msg('Teste iniciado. O registro só começou agora.');draw();};
-$('gpsstop').onclick=()=>{mapaAtivo=false;if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;$('gpsmsg').textContent='Teste parado. '+pts.length+' pontos de sinal registrados; percurso visual '+distanciaVisual.toFixed(1)+' m.';$('gpsstart').textContent='Iniciar mapa';draw()};
-let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
 function cor(v){
  const stops=[[-90,[220,38,38]],[-80,[249,115,22]],[-72,[234,179,8]],[-67,[163,201,67]],[-60,[22,163,74]]];
  if(v<=-90)return stops[0][1];if(v>=-60)return stops[4][1];
@@ -143,197 +103,83 @@ function cor(v){
 const faixaDe=v=>{const a=Math.max(...v),b=Math.min(...v);return a===b?a+' dBm':a+' a '+b+' dBm'};
 const dentro=(p,q)=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y&&p.y<=q.y+q.h;
 const sinalDe=q=>{const v=pts.filter(p=>dentro(p,q)).map(p=>p.v);return v.length?media(v):null};
-/* Nuvem térmica: cada núcleo vem de uma leitura real de RSSI; a difusão é visual e limitada. */
-function calor(g,lista){
- if(!lista.length)return;
- const raio=34,passo=2.5,sigma=13;
- const minX=Math.min(...lista.map(p=>p.x))-raio,maxX=Math.max(...lista.map(p=>p.x))+raio;
- const minY=Math.min(...lista.map(p=>p.y))-raio,maxY=Math.max(...lista.map(p=>p.y))+raio;
- const w=maxX-minX,h=maxY-minY,nx=Math.max(1,Math.ceil(w/passo)),ny=Math.max(1,Math.ceil(h/passo));
- const t=document.createElement('canvas');t.width=nx;t.height=ny;
- const tg=t.getContext('2d'),img=tg.createImageData(nx,ny);
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-  const x=minX+(i+.5)*w/nx,y=minY+(j+.5)*h/ny,o=(j*nx+i)*4;
-  let soma=[0,0,0],pesoTotal=0,forca=0,distMin=Infinity;
-  for(const p of lista){const d=Math.hypot(p.x-x,p.y-y);if(d>raio)continue;distMin=Math.min(distMin,d);const peso=Math.exp(-(d*d)/(2*sigma*sigma)),c=cor(p.v);for(let z=0;z<3;z++)soma[z]+=c[z]*peso;pesoTotal+=peso;forca=Math.max(forca,peso)}
-  if(!pesoTotal||distMin>raio)continue;
-  for(let z=0;z<3;z++)img.data[o+z]=Math.round(soma[z]/pesoTotal);
-  const limite=Math.max(0,1-distMin/raio);img.data[o+3]=Math.round(190*Math.min(1,forca*1.15)*limite*limite);
- }
- tg.putImageData(img,0,0);g.save();g.filter='blur(5px)';g.drawImage(t,minX,minY,w,h);g.filter='none';g.drawImage(t,minX,minY,w,h);g.restore();
-}
-function draw(){
- const {g,W,H}=tela($('c'));if(!W||!H)return;
- // Enquadra automaticamente todo o percurso, em vez de recentralizar no ponto atual.
- const amostras=[...gpsTrilha,...pts,...(gpsPosicao?[gpsPosicao]:[])];
- let minX=0,maxX=mundo.w,minY=0,maxY=mundo.h;
- if(amostras.length){
-  minX=Math.min(...amostras.map(p=>p.x));maxX=Math.max(...amostras.map(p=>p.x));
-  minY=Math.min(...amostras.map(p=>p.y));maxY=Math.max(...amostras.map(p=>p.y));
-  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-  const bw=Math.max(100,maxX-minX+100),bh=Math.max(100,maxY-minY+100);
-  minX=cx-bw/2;maxX=cx+bw/2;minY=cy-bh/2;maxY=cy+bh/2;
- }
- const margem=34,k=Math.max(.7,Math.min(4.5,Math.min((W-2*margem)/(maxX-minX),(H-2*margem)/(maxY-minY))));
- const ox=(W-(maxX-minX)*k)/2-minX*k,oy=(H-(maxY-minY)*k)/2-minY*k;vis={k,x:ox,y:oy};
- const X=v=>ox+v*k,Y=v=>oy+v*k;
- g.clearRect(0,0,W,H);
- g.save();g.translate(ox,oy);g.scale(k,k);
+let atual=null,vis={k:1,x:0,y:0},editando=null,rota=null,spot=null;
+/* Mapa de calor: cada leitura real colore o entorno; longe de qualquer leitura a cor some. */
+function calor(g,q,lista){const N=14,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Math.ceil(q.h/N)),t=document.createElement('canvas');t.width=nx;t.height=ny;const tg=t.getContext('2d'),d=tg.createImageData(nx,ny);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let n=0,w8=0,perto=1e9;
+  for(const p of lista){const d2=(p.x-x)**2+(p.y-y)**2,w=1/(d2+900)**1.6;n+=w*p.v;w8+=w;if(d2<perto)perto=d2}
+  const c=cor(n/w8),o=(j*nx+i)*4,a=Math.max(0,Math.min(1,(330-Math.sqrt(perto))/170));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?175:235)}
+ tg.putImageData(d,0,0);g.drawImage(t,q.x,q.y,q.w,q.h)}
+function zonas(){const z=comodos.map(q=>({q,l:pts.filter(p=>dentro(p,q))})).filter(o=>o.l.length),fora=pts.filter(p=>!comodos.some(q=>dentro(p,q)));
+ if(fora.length){const m=80,x0=Math.max(0,Math.min(...fora.map(p=>p.x))-m),x1=Math.min(mundo.w,Math.max(...fora.map(p=>p.x))+m),y0=Math.max(0,Math.min(...fora.map(p=>p.y))-m),y1=Math.min(mundo.h,Math.max(...fora.map(p=>p.y))+m);z.push({q:{x:x0,y:y0,w:x1-x0,h:y1-y0},l:fora})}
+ return z}
+function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
+ const k=Math.min(W/mundo.w,H/mundo.h),ox=(W-mundo.w*k)/2,oy=(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
+ g.save();g.translate(ox,oy);g.scale(k,k);g.beginPath();g.rect(0,0,mundo.w,mundo.h);g.clip();
  if(foto)g.drawImage(foto,0,0,mundo.w,mundo.h);
- else{g.strokeStyle='rgba(210,220,235,.22)';g.lineWidth=1/k;g.beginPath();const step=40;for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){g.moveTo(x,minY);g.lineTo(x,maxY)}for(let y=Math.floor(minY/step)*step;y<=maxY;y+=step){g.moveTo(minX,y);g.lineTo(maxX,y)}g.stroke()}
+ else{g.strokeStyle='#141c2b';g.lineWidth=2;g.beginPath();for(let x=0;x<=mundo.w;x+=80){g.moveTo(x,0);g.lineTo(x,mundo.h)}for(let y=0;y<=mundo.h;y+=80){g.moveTo(0,y);g.lineTo(mundo.w,y)}g.stroke()}
  for(const q of comodos){g.fillStyle=foto?'#3a455a55':'#262e3d';g.fillRect(q.x,q.y,q.w,q.h)}
- // Mancha de calor suavizada, colorida exclusivamente pelas amostras reais de RSSI.
- calor(g,pts);
- // Trajeto contínuo: liga as leituras reais em ordem cronológica e colore cada trecho pelo RSSI medido.
- // A transição entre duas amostras é apenas visual; não cria novas medições.
- if(pts.length>1){
-  g.save();g.lineCap='round';g.lineJoin='round';
-  for(let i=1;i<pts.length;i++){
-   const a=pts[i-1],b=pts[i],ca=cor(a.v),cb=cor(b.v);
-   if(Math.hypot(b.x-a.x,b.y-a.y)<0.8)continue;
-   const grad=g.createLinearGradient(a.x,a.y,b.x,b.y);
-   grad.addColorStop(0,'rgb('+ca.join(',')+')');grad.addColorStop(1,'rgb('+cb.join(',')+')');
-   g.strokeStyle=grad;g.lineWidth=20;g.globalAlpha=.30;g.shadowColor=grad;g.shadowBlur=20;
-   g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
-   g.globalAlpha=.92;g.shadowBlur=8;g.lineWidth=10;
-   g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
-  }
-  // Núcleos discretos reforçam os pontos amostrados sem ocultar o caminho.
-  g.shadowBlur=0;g.globalAlpha=.95;
-  for(const p of pts){const c=cor(p.v);g.fillStyle='rgb('+c.join(',')+')';g.beginPath();g.arc(p.x,p.y,4.5,0,Math.PI*2);g.fill()}
-  g.restore();
- }
+ for(const o of zonas())calor(g,o.q,o.l);
  g.restore();
-
- for(const q of comodos){
-  g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);
-  if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),cy=Y(q.y)+16;
-  texto(q.n,cx,cy,'800 14px system-ui');
-  texto(vs.length?faixaDe(vs):'sem medição',cx,cy+17,'700 12px system-ui');
- }
- if(!pts.length&&!gpsPosicao){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.textAlign='center';g.fillText('Inicie o mapa e caminhe',W/2,H/2)}
-}const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
+ const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+ const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
+ const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
+ for(const p of pts){bola(p,4.5,'#fff');bola(p,3,'rgb('+cor(p.v)+')')}
+ for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
+ if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
+ if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
+ if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
+ if(!pts.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.fillText('Arraste o dedo para desenhar um cômodo',W/2,H/2)}}
+const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
 /* encosta nas paredes dos cômodos vizinhos */
 const ima=(v,eixo,lado)=>{for(const q of comodos)for(const b of[q[eixo],q[eixo]+q[lado]])if(Math.abs(v-b)<35)return b;return v};
 function retangulo(a,b){const x0=ima(Math.min(a.x,b.x),'x','w'),x1=ima(Math.max(a.x,b.x),'x','w'),y0=ima(Math.min(a.y,b.y),'y','h'),y1=ima(Math.max(a.y,b.y),'y','h');return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
 function abrir(q){editando=q;$('nome').value=q.n||'';$('nome').placeholder='Cômodo '+(comodos.length+(q.n?0:1));$('folha').hidden=false}
 function salvar(){const q=editando;q.n=$('nome').value.trim()||q.n||$('nome').placeholder;if(!comodos.includes(q)){comodos.push(q);feitos.push('c')}$('folha').hidden=true;$('nome').blur();editando=null;novoRet=null;draw();return q}
-$('so').onclick=()=>{const q=salvar();msg(q.n+' salvo. Desenhe o próximo ou toque em Andar e medir.')};
-$('medirc').onclick=()=>{const q=salvar();escolher('andar');msg(q.n+': o GPS acompanha automaticamente seu deslocamento.')};
-/* grava o sinal real onde o dedo está */
-function gravar(){atualizar();if(!dedo)return;if(atual===null)return msg('Sem Wi-Fi nesse ponto ou celular desconectado.');pts.push({...dedo,v:atual});traco++;const q=comodos.find(c=>dentro(dedo,c));msg(`${q?q.n:'Ponto'}: ${atual} dBm, sinal ${faixa(atual)[2].toLowerCase()}. ${traco} leituras neste trajeto.`);draw()}
-function soltar(){if(!relogio)return;clearInterval(relogio);relogio=null;dedo=null;if(traco)feitos.push({pontos:traco});traco=0}
+$('so').onclick=()=>{const q=salvar();msg(q.n+' salvo. Desenhe o próximo ou escolha Trajeto.')};
+$('medirc').onclick=()=>{const q=salvar();escolher('trajeto');msg(q.n+': toque no mapa onde você está para iniciar o trajeto.')};
+/* Posição de cada leitura: interpolada no tempo entre dois toques confirmados pelo técnico. */
+function coletar(){if(atual===null)return;
+ if(rota)rota.pend.push({t:Date.now(),v:atual});
+ if(spot){spot.v.push(atual);if(spot.v.length>=5){pts.push({x:spot.p.x,y:spot.p.y,v:media(spot.v)});feitos.push({pontos:1});msg('Ponto medido: '+media(spot.v)+' dBm (média de 5 leituras).');spot=null}else msg('Medindo... fique parado.');draw()}}
+function resolver(p){const r=rota,t1=Date.now(),a=r.wp[r.wp.length-1],dt=Math.max(1,t1-a.t),lista=r.pend;r.pend=[];
+ for(const s of lista){const f=Math.max(0,Math.min(1,(s.t-a.t)/dt));pts.push({x:a.x+(p.x-a.x)*f,y:a.y+(p.y-a.y)*f,v:s.v})}
+ r.n+=lista.length;r.wp.push({x:p.x,y:p.y,t:t1})}
+function encerrar(){feitos.push({pontos:rota.n});msg('Trajeto salvo: '+rota.n+' leituras.');rota=null;$('fim').hidden=true;draw()}
+$('fim').onclick=()=>{if(!rota)return;rota.parando=true;msg('Toque no mapa onde você parou.')};
+let ini=null;
+$('c').onpointerdown=e=>{if(!$('folha').hidden)return;ini=ponto(e);$('c').setPointerCapture(e.pointerId)};
+$('c').onpointermove=e=>{if(!ini||modo!='comodo')return;novoRet=retangulo(ini,ponto(e));draw()};
+$('c').onpointercancel=()=>{ini=null;novoRet=null;draw()};
+$('c').onpointerup=e=>{if(!ini)return;const p=ponto(e),toque=Math.hypot(p.x-ini.x,p.y-ini.y)<30;ini=null;
+ if(modo=='comodo'){const q=comodos.find(c=>dentro(p,c));if(toque&&q){novoRet=null;return abrir(q)}if(novoRet&&novoRet.w>80&&novoRet.h>80){draw();return abrir(novoRet)}novoRet=null;msg('Arraste o dedo de um canto ao outro do cômodo.');return draw()}
+ if(modo=='rot'){feitos.push({rot});rot=p;msg('Roteador marcado.')}
+ else if(modo=='ponto'){if(spot)return msg('Aguarde a medição terminar.');if(atual===null)return msg('Sem Wi-Fi. Conecte o celular para medir.');spot={p,v:[atual]};msg('Medindo... fique parado.')}
+ else{if(!rota){if(atual===null)return msg('Sem Wi-Fi. Conecte o celular para medir.');rota={wp:[{...p,t:Date.now()}],pend:[],n:0,i0:pts.length};$('fim').hidden=false;msg('Trajeto iniciado. Ande devagar e toque no mapa a cada virada.')}
+  else{resolver(p);if(rota.parando)return encerrar();msg('Posição marcada. '+rota.n+' leituras gravadas.')}}
+ draw()};
+const DICA={comodo:'Arraste para desenhar um cômodo. Toque em um cômodo para renomear.',trajeto:'Toque no mapa onde você está e comece a andar devagar.',ponto:'Toque onde você está e fique parado 5 segundos.',rot:'Toque no lugar onde fica o roteador.'};
+function escolher(m){if(rota&&m!='trajeto')return msg('Termine ou desfaça o trajeto antes de trocar.');modo=m;for(const o of $('modos').children)o.className=o.dataset.m===m?'pri':''}
+for(const b of $('modos').children)b.onclick=()=>{escolher(b.dataset.m);if(modo==b.dataset.m)msg(DICA[modo])};
+$('foto').onclick=()=>{if(pts.length||comodos.length||rot)return msg('Para trocar a foto, limpe o mapa antes.');$('arq').click()};
+$('arq').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),t=document.createElement('canvas');t.width=im.width*s;t.height=im.height*s;t.getContext('2d').drawImage(im,0,0,t.width,t.height);foto=t;mundo={w:1000,h:1000*t.height/t.width};URL.revokeObjectURL(url);msg('Foto carregada. Desenhe os cômodos sobre ela.');draw()};
+ im.onerror=()=>msg('Não consegui abrir essa imagem. Tente outra.');im.src=url;e.target.value=''};
+$('undo').onclick=()=>{if(rota){pts.splice(rota.i0);rota=null;spot=null;$('fim').hidden=true;msg('Trajeto cancelado.');return draw()}spot=null;const u=feitos.pop();if(!u)return msg('Nada para desfazer.');if(u=='c')comodos.pop();else if(u.pontos)pts.splice(-u.pontos);else rot=u.rot;msg('Desfeito.');draw()};
 for(const n of['Sala','Cozinha','Quarto','Suíte','Banheiro','Garagem','Escritório','Varanda']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const iguais=comodos.filter(q=>q!==editando&&q.n.startsWith(n)).length;$('nome').value=iguais?n+' '+(iguais+1):n};$('sug').append(b)}
-// Mapa automático: não permite marcações por toque nem posição manual do roteador.
-$('c').style.touchAction='pan-y';
-$('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque novamente em Limpar mapa para apagar as medições.')}apagar=0;if(gpsTimer){clearInterval(gpsTimer);gpsTimer=null}pts=[];distanciaVisual=0;calibracaoCamera=null;$('gpscal').textContent='Marcar início';comodos=[];gpsAmostras=[];gpsTrilha=[];gpsPosicao=null;gpsSuave=null;gpsOrigem=null;gpsCalibrado=null;gpsDist=0;draw();msg('Mapa limpo. Calibre o GPS antes de iniciar outro percurso.')};
+$('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque de novo em Limpar mapa para apagar tudo.')}apagar=0;rota=null;spot=null;$('fim').hidden=true;pts=[];comodos=[];rot=null;feitos=[];foto=null;mundo={w:1000,h:1200};$('folha').hidden=true;escolher('comodo');msg('Mapa limpo. Desenhe o primeiro cômodo.');draw()};
 function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const lista=comodos.length?`<div class="card"><h2>Sinal por cômodo (melhor a pior)</h2><table style="width:100%;border-collapse:collapse">${comodos.map(q=>{const v=sinalDe(q),f=v===null?null:faixa(v);return `<tr><td>${esc(q.n)}</td><td style="color:${f?f[1]:'#8fa0bc'};font-weight:700">${f?f[2]:'Sem medição'}</td><td style="text-align:right">${f?faixaDe(pts.filter(p=>dentro(p,q)).map(p=>p.v)):''}</td></tr>`}).join('')}</table></div>`:'';
- if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Vá na aba Mapa, desenhe um cômodo e toque em Salvar e andar.</p></div>';return}
+ if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Vá na aba Mapa, desenhe um cômodo e toque em Salvar e medir.</p></div>';return}
  const tot=pts.length,n=F.map(f=>pts.filter(p=>faixa(p.v)===f).length),bom=Math.round((n[0]+n[1])*100/tot),mau=(n[2]+n[3]+n[4])/tot;
  const dica=mau<.15?'A cobertura está boa nos pontos medidos.':mau<.4?'Há pontos fracos. Teste o roteador em um lugar mais central e alto, longe de paredes grossas e espelhos, e meça de novo.':'Muitos pontos estão fracos. Vale mudar o roteador de lugar ou instalar um repetidor ou rede mesh, entre o roteador e a área fraca.';
  r.innerHTML=lista+`<div class="card" style="text-align:center"><div style="font-size:52px;font-weight:800;color:${bom>=85?'#22b35e':bom>=60?'#f2c500':'#e23b32'}">${bom}%</div><div>dos pontos com sinal excelente ou bom</div></div>
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();if(b.dataset.t!=='tmapa'&&fluxoCamera)pararCamera();draw();grafico()};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();draw();grafico()};
 $('ok').onclick=()=>$('guia').hidden=true;
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
-
-let fluxoCamera=null, cameraTrack=null;
-let visualRAF=null, visualCanvas=null, visualCtx=null, visualAnterior=null, visualAtivo=false;
-let visualPos={x:500,y:600};
-const VW=192,VH=144;let VESCALA=2.0,calibracaoCamera=null,distanciaVisual=0;
-function cinzaVideo(){
- if(!$('cam').videoWidth||$('cam').readyState<2)return null;
- if(!visualCanvas){visualCanvas=document.createElement('canvas');visualCanvas.width=VW;visualCanvas.height=VH;visualCtx=visualCanvas.getContext('2d',{willReadFrequently:true});}
- visualCtx.drawImage($('cam'),0,0,VW,VH);
- const d=visualCtx.getImageData(0,0,VW,VH).data,a=new Uint8Array(VW*VH);
- for(let i=0,j=0;i<d.length;i+=4,j++)a[j]=(d[i]*3+d[i+1]*6+d[i+2])/10;
- return a;
-}
-function cantos(a){
- const c=[];for(let y=5;y<VH-5;y+=2)for(let x=5;x<VW-5;x+=2){
- const i=y*VW+x,gx=Math.abs(a[i+1]-a[i-1])+Math.abs(a[i+VW+1]-a[i+VW-1]),gy=Math.abs(a[i+VW]-a[i-VW])+Math.abs(a[i+VW+1]-a[i-VW-1]),score=Math.min(gx,gy)+.35*Math.max(gx,gy);
- if(score>34)c.push({x,y,score});}
- c.sort((p,q)=>q.score-p.score);const out=[];
- for(const p of c){if(out.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>9)){out.push(p);if(out.length>=65)break}}
- return out;
-}
-function mediana(a){a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]}
-function rastrearImagem(){
- if(!visualAtivo||!fluxoCamera)return;
- const frame=cinzaVideo();
- if(frame&&visualAnterior){
-  const pontos=cantos(visualAnterior),dxs=[],dys=[];
-  for(const p of pontos){
-   let melhor=Infinity,bx=0,segundo=Infinity;
-   for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){
-    const x=p.x+dx,y=p.y+dy;if(x<3||x>=VW-3||y<3||y>=VH-3)continue;
-    let erro=0;for(let py=-2;py<=2;py++)for(let px=-2;px<=2;px++){const k=(p.y+py)*VW+p.x+px,z=(y+py)*VW+x+px;erro+=Math.abs(visualAnterior[k]-frame[z])}
-    if(erro<melhor){segundo=melhor;melhor=erro;bx=dx;by=dy}else if(erro<segundo)segundo=erro;
-   }
-   if(melhor<1050&&melhor<segundo*.92){dxs.push(bx);dys.push(by)}
-  }
-  if(dxs.length>=8){
-   const dx=mediana(dxs),dy=mediana(dys),dispersao=mediana(dxs.map((v,i)=>Math.hypot(v-dx,dys[i]-dy)));
-   if(Math.abs(dx)<=11&&Math.abs(dy)<=11&&dispersao<3.5){
-    visualPos.x=Math.max(0,Math.min(mundo.w,visualPos.x-dx*VESCALA));
-    visualPos.y=Math.max(0,Math.min(mundo.h,visualPos.y-dy*VESCALA));
-    gpsPosicao={...visualPos};
-    if(mapaAtivo){
-     distanciaVisual+=Math.hypot(dx*VESCALA,dy*VESCALA)/100;$('gpsdist').textContent=distanciaVisual.toFixed(1)+' m';
-     if(!gpsTrilha.length||Math.hypot(gpsPosicao.x-gpsTrilha[gpsTrilha.length-1].x,gpsPosicao.y-gpsTrilha[gpsTrilha.length-1].y)>1.2)gpsTrilha.push({...gpsPosicao});
-     const leitura=ler();
-     if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&Date.now()-gpsUltimaMedicao>=950){pts.push({x:visualPos.x,y:visualPos.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now()}
-     $('gpsmsg').textContent='Teste ativo: câmera acompanhando '+dxs.length+' referências · estabilidade '+dispersao.toFixed(1);
-    }else $('gpsmsg').textContent='Câmera pronta. Toque em Iniciar mapa para começar a registrar o percurso e as leituras.';
-   }else $('gpsmsg').textContent='Imagem instável ou giro rápido. Movimente devagar e mantenha texturas visíveis.';
-  }else $('gpsmsg').textContent='Poucas referências confiáveis. Aponte para móveis, rejuntes ou objetos com textura.';
- }
- if(frame)visualAnterior=frame;
- draw();visualRAF=requestAnimationFrame(rastrearImagem);
-}
-function iniciarRastreamentoVisual(){visualAtivo=true;visualAnterior=null;visualPos={x:500,y:600};gpsPosicao={...visualPos};if(visualRAF)cancelAnimationFrame(visualRAF);visualRAF=requestAnimationFrame(rastrearImagem);}
-function pararRastreamentoVisual(){visualAtivo=false;if(visualRAF)cancelAnimationFrame(visualRAF);visualRAF=null;visualAnterior=null;}
-
-function estadoCamera(texto,tipo=''){
- $('camstatus').textContent=texto;$('camstatus').className=tipo;
-}
-async function iniciarCamera(){
- try{
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Este Android/WebView não disponibilizou a câmera. Atualize o Android System WebView e tente novamente.');
-  estadoCamera('Solicitando permissão…');
-  fluxoCamera=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}}});
-  $('cam').srcObject=fluxoCamera;
-  await $('cam').play();
-  cameraTrack=fluxoCamera.getVideoTracks()[0]||null;
-  if(cameraTrack)cameraTrack.addEventListener('ended',()=>{pararCamera('Câmera desconectada')});
-  $('cam').style.display='block';
-  $('camera').textContent='Desligar câmera';
-  estadoCamera('● Câmera pronta · teste parado','ativo');
-  iniciarRastreamentoVisual();
-  msg('Câmera ligada em modo de espera. Toque em Iniciar mapa para começar a registrar.');
- }catch(e){
-  if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
-  cameraTrack=null;$('cam').srcObject=null;$('cam').style.display='none';
-  estadoCamera('Câmera indisponível','erro');
-  $('camera').textContent='Tentar ligar câmera';
-  msg('Não foi possível abrir a câmera: '+(e.message||'confira a permissão de câmera nas configurações do Android.').replace('Permission denied','Permissão negada'));
- }
-}
-function pararCamera(motivo='Câmera desligada'){
- mapaAtivo=false;if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;$('gpsstart').textContent='Iniciar mapa';
- pararRastreamentoVisual();
- if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
- cameraTrack=null;$('cam').pause();$('cam').srcObject=null;$('cam').style.display='none';
- $('camera').textContent='Ligar câmera traseira';estadoCamera(motivo);
-}
-$('camera').onclick=()=>fluxoCamera?pararCamera():iniciarCamera();
-$('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.opacity=String(v/100);$('opacidadevalor').textContent=v+'%'};
-$('opacidade').oninput();
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&fluxoCamera)pararCamera('Câmera pausada')});
-
 
 const leiturasCanais={24:[],5:[]};
 const canalDaFreq=f=>f===2484?14:(f>=2412&&f<=2472?Math.round((f-2407)/5):(f>=5000&&f<5900?Math.round((f-5000)/5):null));
@@ -370,5 +216,5 @@ async function buscarCanais(banda){
 $('scan24').onclick=()=>buscarCanais(24);$('scan5').onclick=()=>buscarCanais(5);
 for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const band=b.dataset.band==='24'?24:5;for(const x of document.querySelectorAll('[data-band]'))x.setAttribute('aria-selected',String(x===b));for(const navb of document.querySelectorAll('nav button')){const ativo=navb.dataset.t===(band===24?'tcanal24':'tcanal5');navb.setAttribute('aria-selected',String(ativo));if(navb.dataset.t)$(navb.dataset.t).hidden=!ativo}};
 
-atualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
+atualizar();setInterval(()=>{atualizar();coletar()},1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
