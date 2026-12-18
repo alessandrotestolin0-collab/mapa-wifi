@@ -156,7 +156,7 @@ function resolver(p){const r=rota,t1=Date.now(),a=r.wp[r.wp.length-1],dt=Math.ma
  for(const s of lista){const f=Math.max(0,Math.min(1,(s.t-a.t)/dt));pts.push({x:a.x+(p.x-a.x)*f,y:a.y+(p.y-a.y)*f,v:s.v})}
  r.n+=lista.length;r.wp.push({x:p.x,y:p.y,t:t1})}
 function encerrar(){feitos.push({pontos:rota.n});msg('Trajeto salvo: '+rota.n+' leituras.');rota=null;$('fim').hidden=true;draw()}
-$('fim').onclick=()=>{if(!rota)return;rota.parando=true;msg('Toque no mapa onde você parou.')};
+$('fim').onclick=()=>{if(!rota)return;rota.parando=true;msg('Use Parar trajeto para encerrar o registro automático.')};
 let ini=null;
 $('c').onpointerdown=e=>{if(!$('folha').hidden)return;ini=ponto(e);$('c').setPointerCapture(e.pointerId)};
 $('c').onpointermove=e=>{if(!ini||modo!='comodo')return;novoRet=retangulo(ini,ponto(e));draw()};
