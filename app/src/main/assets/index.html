@@ -18,7 +18,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #folha{position:fixed;left:0;right:0;bottom:0;background:#141d30;border-radius:20px 20px 0 0;padding:18px 16px;z-index:4;box-shadow:0 -10px 30px #000a}#nome{width:100%;font:600 18px system-ui;padding:12px;border-radius:12px;border:1px solid #33466b;background:#0b1220;color:#fff}
 #sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#sug button{flex:none;padding:8px 12px}#resumo td{padding:8px 4px;border-top:1px solid #22304b}
 #area{flex:1;min-height:0;position:relative;background:#05070c;overflow:hidden}#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}#c{position:absolute;inset:0;width:100%;height:100%;background:transparent}
-#vivo{pointer-events:none;position:absolute;bottom:8px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
+#camstatus{position:absolute;top:9px;left:10px;background:#141d30dd;border:1px solid #ffffff33;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;z-index:2;pointer-events:none}#camstatus.ativo{color:#86efac}#camstatus.erro{color:#fca5a5}#camcontroles{display:flex;align-items:center;gap:10px;background:#19171b;border-radius:12px;padding:7px 10px;font-size:12px}#camcontroles label{white-space:nowrap;color:#c3cee0}#opacidade{width:100%;accent-color:#ff6a00}#vivo{pointer-events:none;position:absolute;bottom:8px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
 .leg{display:flex;justify-content:space-around;font-size:12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .pe{padding:10px 16px;display:flex;flex-direction:column;gap:8px}#msg{margin:0;font-size:13px;color:#c3cee0}
 .b{display:flex;gap:8px}button{font:600 14px system-ui;border:0;border-radius:12px;padding:12px 6px;background:#22304b;color:#eef2f8;flex:1}
@@ -49,11 +49,11 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div class="card"><h2>O que cada cor significa</h2><div class="esc" id="esc"></div></div>
 </section>
 <section class="tela" id="tmapa" hidden>
-<div id="area"><video id="cam" autoplay muted playsinline></video><canvas id="c"></canvas><div id="vivo"></div></div>
+<div id="area"><video id="cam" autoplay muted playsinline></video><canvas id="c"></canvas><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Inicie o mapa e caminhe. O trajeto é aproximado; as cores seguem as leituras reais de dBm.</p>
 <div class="gpsbox"><strong>Teste experimental de GPS</strong><p id="gpsmsg" class="mut">Aguardando localização. Ao iniciar, o GPS posiciona o técnico e o mapa colore o sinal enquanto ele caminha.</p><div class="gpsstats"><div><b id="gpsacc">--</b><span>Precisão</span></div><div><b id="gpsdist">0 m</b><span>Percurso</span></div><div><b id="gpscount">0</b><span>Pontos dBm</span></div></div><div class="b" style="margin-top:8px"><button id="gpscal">Calibrar GPS</button><button id="gpsstart" class="pri">Iniciar mapa</button><button id="gpsstop">Parar</button></div></div>
 
-<div class="b"><button id="camera">Abrir câmera ao vivo</button><button id="novo">Limpar mapa</button></div>
+<div class="b"><button id="camera">Ligar câmera traseira</button><button id="novo">Limpar mapa</button></div><div id="camcontroles"><label for="opacidade">Transparência do mapa</label><input id="opacidade" type="range" min="35" max="100" value="88"><strong id="opacidadevalor">88%</strong></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">O trajeto é automático pelo GPS; não é necessário marcar posições na tela.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
 </section>
@@ -212,28 +212,44 @@ function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();draw();grafico()};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();if(b.dataset.t!=='tmapa'&&fluxoCamera)pararCamera();draw();grafico()};
 $('ok').onclick=()=>$('guia').hidden=true;
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 
-let fluxoCamera=null;
+let fluxoCamera=null, cameraTrack=null;
+function estadoCamera(texto,tipo=''){
+ $('camstatus').textContent=texto;$('camstatus').className=tipo;
+}
 async function iniciarCamera(){
  try{
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera ao vivo não disponível neste aparelho/WebView.');
-  fluxoCamera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  $('cam').srcObject=fluxoCamera;$('cam').style.display='block';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Este Android/WebView não disponibilizou a câmera. Atualize o Android System WebView e tente novamente.');
+  estadoCamera('Solicitando permissão…');
+  fluxoCamera=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  $('cam').srcObject=fluxoCamera;
+  await $('cam').play();
+  cameraTrack=fluxoCamera.getVideoTracks()[0]||null;
+  if(cameraTrack)cameraTrack.addEventListener('ended',()=>{pararCamera('Câmera desconectada')});
+  $('cam').style.display='block';
   $('camera').textContent='Desligar câmera';
-  msg('Câmera ao vivo ligada como referência visual. O posicionamento continua vindo do GPS; rastreamento por imagem ainda não está implementado.');
+  estadoCamera('● Câmera traseira ativa','ativo');
+  msg('Câmera ativa como referência visual. O mapa e as medições reais de dBm ficam sobre a imagem; a posição ainda depende do GPS ou de marcação manual.');
  }catch(e){
-  msg('Não foi possível abrir a câmera: '+(e.message||'verifique a permissão do aparelho.'));
+  if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
+  cameraTrack=null;$('cam').srcObject=null;$('cam').style.display='none';
+  estadoCamera('Câmera indisponível','erro');
+  $('camera').textContent='Tentar ligar câmera';
+  msg('Não foi possível abrir a câmera: '+(e.message||'confira a permissão de câmera nas configurações do Android.').replace('Permission denied','Permissão negada'));
  }
 }
-function pararCamera(){
+function pararCamera(motivo='Câmera desligada'){
  if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
- $('cam').srcObject=null;$('cam').style.display='none';$('camera').textContent='Abrir câmera ao vivo';
+ cameraTrack=null;$('cam').pause();$('cam').srcObject=null;$('cam').style.display='none';
+ $('camera').textContent='Ligar câmera traseira';estadoCamera(motivo);
 }
 $('camera').onclick=()=>fluxoCamera?pararCamera():iniciarCamera();
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pararCamera()});
+$('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.opacity=String(v/100);$('opacidadevalor').textContent=v+'%'};
+$('opacidade').oninput();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&fluxoCamera)pararCamera('Câmera pausada')});
 
 atualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
