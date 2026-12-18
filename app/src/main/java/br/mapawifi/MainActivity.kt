@@ -92,7 +92,7 @@ class MainActivity : Activity() {
                         }
                     }
                     locationManager.requestLocationUpdates(
-                        provider, 1000L, 0f, gpsListener, Looper.getMainLooper()
+                        provider, 500L, 0f, gpsListener, Looper.getMainLooper()
                     )
                 } catch (_: Exception) { }
             }
