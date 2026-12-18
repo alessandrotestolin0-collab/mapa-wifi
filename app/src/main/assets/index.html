@@ -60,14 +60,14 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, escolha Trajeto e toque no mapa onde você está.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
 </section>
 <section class="tela" id="tcanal24" hidden>
-<div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura não altera o roteador.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura começa automaticamente ao abrir esta aba.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
 <div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas em cada canal. Mais redes no mesmo canal podem aumentar a disputa pelo meio.</p><div id="chart24"></div></div>
 <div class="card"><h2>Redes encontradas em 2,4 GHz</h2><div id="list24" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Orientação</h2><p class="mut">Em 2,4 GHz, os canais 1, 6 e 11 são os conjuntos não sobrepostos mais usados em redes de 20 MHz. A melhor escolha depende das redes próximas e da largura configurada.</p></div>
 </section>
 <section class="tela" id="tcanal5" hidden>
-<div class="card"><h2>Análise de canais · 5 GHz</h2><p class="mut">Leitura separada da faixa de 5 GHz, com canais detectados no ambiente.</p><div class="b" style="margin-top:10px"><button id="scan5" class="pri">Buscar redes próximas</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
-<div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas por canal. A disponibilidade de canais depende do país, aparelho e roteador.</p><div id="chart5"></div></div>
+<div class="card"><h2>Análise de canais · 5 GHz</h2><p class="mut">Mesmo padrão visual da análise de 2,4 GHz: blocos por canal, largura em MHz e intensidade do sinal. A leitura começa automaticamente ao abrir esta aba.</p><div class="b" style="margin-top:10px"><button id="scan5" class="pri">Buscar redes próximas</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas por canal, com a mesma visualização em blocos da faixa de 2,4 GHz. A disponibilidade depende do país, aparelho e roteador.</p><div id="chart5"></div></div>
 <div class="card"><h2>Redes encontradas em 5 GHz</h2><div id="list5" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
 </section>
@@ -177,7 +177,7 @@ function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();draw();grafico()};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
 $('ok').onclick=()=>$('guia').hidden=true;
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 
