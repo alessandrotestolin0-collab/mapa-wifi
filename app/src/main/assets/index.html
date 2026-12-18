@@ -104,7 +104,7 @@ function amostrarGps(){
  $('gpscount').textContent=pts.length;
  $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto GPS é aproximado; a linha mostra o caminho registrado e os pontos mostram leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
  /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
- const leitura=ler();if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
+ const leitura=ler();if(!visualAtivo&&leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&(!gpsUltimaMedicao||Date.now()-gpsUltimaMedicao>=950)){
   if(!gpsPosicao)gpsPosicao={x:500,y:600};pts.push({x:gpsPosicao.x,y:gpsPosicao.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now();
  }
  draw();
