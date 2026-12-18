@@ -203,6 +203,7 @@ class MainActivity : Activity() {
     }
 
     inner class Ponte {
+        @JavascriptInterface fun openSpeedTest() { runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.minhaconexao.com.br/"))) } catch (_: Exception) { } } }
         @JavascriptInterface fun startTracking(): String = startGps()
         @JavascriptInterface fun startArTracking() { runOnUiThread { startArCore() } }
         @JavascriptInterface fun stopArTracking() { runOnUiThread { stopArCore(); notifyJs("window.onArStatus && window.onArStatus(false,'Rastreamento visual encerrado.')") } }
