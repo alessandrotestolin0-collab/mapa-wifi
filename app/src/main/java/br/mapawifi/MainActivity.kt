@@ -33,7 +33,8 @@ class MainActivity : Activity() {
     private var tracking = false
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},${if (location.hasSpeed()) location.speed else 0f});"
+            val bearing = if (location.hasBearing()) location.bearing else -1f
+            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},${if (location.hasSpeed()) location.speed else 0f},$bearing,${location.hasBearing()});"
             runOnUiThread { webView?.evaluateJavascript(js, null) }
         }
         @Deprecated("Deprecated in Android") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
