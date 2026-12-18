@@ -179,7 +179,7 @@ function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
-$('ok').onclick=()=>$('guia').hidden=true;
+$('ok').addEventListener('click',()=>{$('guia').hidden=true;});
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 
 const leiturasCanais={24:[],5:[]};
@@ -270,7 +270,8 @@ function analisarQuadro(){
 let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null;
 function blendAngle(a,b,w){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return a+d*w}
 function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.strength<.18)return fallback;return Math.atan2(v.x,-v.y)+offset}
-const GPS_MAP_SCALE=18; /* 18 unidades do mapa por metro, para o trajeto ficar legível no celular. */\nfunction gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0)*GPS_MAP_SCALE,y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R*GPS_MAP_SCALE};}
+const GPS_MAP_SCALE=18; /* 18 unidades do mapa por metro, para o trajeto ficar legível no celular. */
+function gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0)*GPS_MAP_SCALE,y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R*GPS_MAP_SCALE};}
 window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing)=>{
  if(!gpsActive)return;
  gpsAccuracy=acc;
