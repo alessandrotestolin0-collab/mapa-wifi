@@ -54,7 +54,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Desenhe o primeiro cômodo: arraste o dedo de um canto ao outro.</p>
 <div class="b" id="modos"><button data-m="comodo" class="pri">+ Cômodo</button><button data-m="trajeto">Trajeto</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
-<div class="b"><button id="fim" class="pri" hidden>Terminar trajeto</button></div>
+<div class="b"><button id="gpsStart" class="pri">Iniciar trajeto automático</button><button id="gpsStop" hidden>Parar GPS</button></div><div class="mut" id="gpsInfo">GPS desligado. Para testar, permita a localização precisa e caminhe em área aberta.</div><div class="b"><button id="fim" class="pri" hidden>Terminar trajeto manual</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, escolha Trajeto e toque no mapa onde você está.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -124,7 +124,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
- for(const p of pts){bola(p,4.5,'#fff');bola(p,3,'rgb('+cor(p.v)+')')}
+ for(const p of pts){bola(p,4.5,'#fff');bola(p,3,'rgb('+cor(p.v)+')')}\n if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.strokeStyle='rgb('+cor(b.v)+')';g.lineWidth=7;g.stroke();}}
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
@@ -218,5 +218,42 @@ async function buscarCanais(banda){
 $('scan24').onclick=()=>buscarCanais(24);$('scan5').onclick=()=>buscarCanais(5);
 for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const band=b.dataset.band==='24'?24:5;for(const x of document.querySelectorAll('[data-band]'))x.setAttribute('aria-selected',String(x===b));for(const navb of document.querySelectorAll('nav button')){const ativo=navb.dataset.t===(band===24?'tcanal24':'tcanal5');navb.setAttribute('aria-selected',String(ativo));if(navb.dataset.t)$(navb.dataset.t).hidden=!ativo}};
 
-atualizar();setInterval(()=>{atualizar();coletar()},1000);addEventListener('resize',()=>{draw();grafico()});
+
+/* Trajeto automático por GPS: coordenadas geográficas convertidas em metros relativos ao primeiro ponto. */
+let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null;
+function gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0),y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R};}
+window.onGpsFix=(lat,lon,acc,speed)=>{
+ if(!gpsActive)return;
+ gpsAccuracy=acc;
+ const now=Date.now();
+ if(!gpsOrigin)gpsOrigin={lat,lon};
+ const p=gpsToWorld(lat,lon);
+ if(!gpsLast){gpsLast={...p,t:now};$('gpsInfo').textContent='GPS fixado · precisão ±'+Math.round(acc)+' m';return;}
+ const dist=Math.hypot(p.x-gpsLast.x,p.y-gpsLast.y);
+ if(acc>25){$('gpsInfo').textContent='GPS impreciso (±'+Math.round(acc)+' m). Aguardando melhorar…';return;}
+ if(dist<1.2 && speed<0.45){$('gpsInfo').textContent='Parado · precisão ±'+Math.round(acc)+' m';return;}
+ if(dist>35){$('gpsInfo').textContent='Salto de GPS ignorado ('+Math.round(dist)+' m). Precisão ±'+Math.round(acc)+' m';return;}
+ if(now-gpsLast.t<650)return;
+ const v=atual;
+ if(v!==null){const sample={x:p.x,y:p.y,v,t:now,accuracy:acc};gpsPath.push(sample);pts.push({x:p.x,y:p.y,v});}
+ gpsLast={...p,t:now};
+ $('gpsInfo').textContent='Trajeto automático · ±'+Math.round(acc)+' m · '+gpsPath.length+' amostras';
+ draw();
+};
+window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
+$('gpsStart').onclick=()=>{
+ if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar.');return;}
+ gpsOrigin=null;gpsLast=null;gpsPath=[];gpsActive=true;
+ const result=AndroidWifi.startTracking();
+ $('gpsInfo').textContent=result;
+ $('gpsStart').hidden=true;$('gpsStop').hidden=false;
+};
+$('gpsStop').onclick=()=>{
+ gpsActive=false;
+ const result=AndroidWifi.stopTracking();
+ $('gpsInfo').textContent=result+' '+gpsPath.length+' amostras registradas.';
+ $('gpsStart').hidden=false;$('gpsStop').hidden=true;
+};
+
+atualizar();setInterval(()=>{atualizar();if(!gpsActive)coletar()},1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
