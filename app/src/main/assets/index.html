@@ -17,7 +17,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#08101c;background:linear-gradient(90deg,#dc2626,#f97316 25%,#eab308 50%,#a3c943 75%,#16a34a)}
 #folha{position:fixed;left:0;right:0;bottom:0;background:#141d30;border-radius:20px 20px 0 0;padding:18px 16px;z-index:4;box-shadow:0 -10px 30px #000a}#nome{width:100%;font:600 18px system-ui;padding:12px;border-radius:12px;border:1px solid #33466b;background:#0b1220;color:#fff}
 #sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#sug button{flex:none;padding:8px 12px}#resumo td{padding:8px 4px;border-top:1px solid #22304b}
-#area{flex:1;min-height:0;position:relative;background:#f7f9fc}#c{position:absolute;inset:0;width:100%;height:100%}
+#area{flex:1;min-height:0;position:relative;background:#05070c;overflow:hidden}#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}#c{position:absolute;inset:0;width:100%;height:100%;background:transparent}
 #vivo{pointer-events:none;position:absolute;bottom:8px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
 .leg{display:flex;justify-content:space-around;font-size:12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .pe{padding:10px 16px;display:flex;flex-direction:column;gap:8px}#msg{margin:0;font-size:13px;color:#c3cee0}
@@ -49,11 +49,11 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div class="card"><h2>O que cada cor significa</h2><div class="esc" id="esc"></div></div>
 </section>
 <section class="tela" id="tmapa" hidden>
-<div id="area"><canvas id="c"></canvas><div id="vivo"></div></div>
+<div id="area"><video id="cam" autoplay muted playsinline></video><canvas id="c"></canvas><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Inicie o mapa e caminhe. O trajeto é aproximado; as cores seguem as leituras reais de dBm.</p>
 <div class="gpsbox"><strong>Teste experimental de GPS</strong><p id="gpsmsg" class="mut">Aguardando localização. Ao iniciar, o GPS posiciona o técnico e o mapa colore o sinal enquanto ele caminha.</p><div class="gpsstats"><div><b id="gpsacc">--</b><span>Precisão</span></div><div><b id="gpsdist">0 m</b><span>Percurso</span></div><div><b id="gpscount">0</b><span>Pontos dBm</span></div></div><div class="b" style="margin-top:8px"><button id="gpscal">Calibrar GPS</button><button id="gpsstart" class="pri">Iniciar mapa</button><button id="gpsstop">Parar</button></div></div>
 
-<div class="b"><button id="novo">Limpar mapa</button></div>
+<div class="b"><button id="camera">Abrir câmera ao vivo</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">O trajeto é automático pelo GPS; não é necessário marcar posições na tela.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
 </section>
@@ -164,10 +164,10 @@ function draw(){
  const margem=34,k=Math.max(.7,Math.min(4.5,Math.min((W-2*margem)/(maxX-minX),(H-2*margem)/(maxY-minY))));
  const ox=(W-(maxX-minX)*k)/2-minX*k,oy=(H-(maxY-minY)*k)/2-minY*k;vis={k,x:ox,y:oy};
  const X=v=>ox+v*k,Y=v=>oy+v*k;
- g.fillStyle='#05070c';g.fillRect(0,0,W,H);
+ g.clearRect(0,0,W,H);
  g.save();g.translate(ox,oy);g.scale(k,k);
  if(foto)g.drawImage(foto,0,0,mundo.w,mundo.h);
- else{g.strokeStyle='#182231';g.lineWidth=1/k;g.beginPath();const step=40;for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){g.moveTo(x,minY);g.lineTo(x,maxY)}for(let y=Math.floor(minY/step)*step;y<=maxY;y+=step){g.moveTo(minX,y);g.lineTo(maxX,y)}g.stroke()}
+ else{g.strokeStyle='rgba(210,220,235,.22)';g.lineWidth=1/k;g.beginPath();const step=40;for(let x=Math.floor(minX/step)*step;x<=maxX;x+=step){g.moveTo(x,minY);g.lineTo(x,maxY)}for(let y=Math.floor(minY/step)*step;y<=maxY;y+=step){g.moveTo(minX,y);g.lineTo(maxX,y)}g.stroke()}
  for(const q of comodos){g.fillStyle=foto?'#3a455a55':'#262e3d';g.fillRect(q.x,q.y,q.w,q.h)}
  // Mancha de calor suavizada, colorida exclusivamente pelas amostras reais de RSSI.
  calor(g,pts);
@@ -215,5 +215,25 @@ function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();draw();grafico()};
 $('ok').onclick=()=>$('guia').hidden=true;
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
+
+let fluxoCamera=null;
+async function iniciarCamera(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera ao vivo não disponível neste aparelho/WebView.');
+  fluxoCamera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  $('cam').srcObject=fluxoCamera;$('cam').style.display='block';
+  $('camera').textContent='Desligar câmera';
+  msg('Câmera ao vivo ligada. O traçado e as cores RSSI aparecem sobre a imagem.');
+ }catch(e){
+  msg('Não foi possível abrir a câmera: '+(e.message||'verifique a permissão do aparelho.'));
+ }
+}
+function pararCamera(){
+ if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
+ $('cam').srcObject=null;$('cam').style.display='none';$('camera').textContent='Abrir câmera ao vivo';
+}
+$('camera').onclick=()=>fluxoCamera?pararCamera():iniciarCamera();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pararCamera()});
+
 atualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
