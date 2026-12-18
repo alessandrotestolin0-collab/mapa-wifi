@@ -287,38 +287,52 @@ function analisarQuadro(){
   const features=detectarPontos(cameraLast),m=acompanharPontos(cameraLast,gray,features);
   if(m.length>=8){
    const cx=64,cy=48;
+   /* Primeiro estima o giro global com todos os pontos; depois usa principalmente o chão
+      (metade inferior da imagem) para estimar avanço, reduzindo o efeito das paredes. */
    const rotations=m.map(p=>((p.x-cx)*p.dy-(p.y-cy)*p.dx)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2));
    const omega=median(rotations);
    cameraHeading-=omega*1.15;
-   const tx=median(m.map(p=>p.dx+omega*(p.y-cy)));
-   const ty=median(m.map(p=>p.dy-omega*(p.x-cx)));
-   const expansion=median(m.map(p=>((p.x-cx)*p.dx+(p.y-cy)*p.dy)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2)));
-   const localX=-tx,localForward=Math.max(-3,Math.min(3,expansion*42));
-   const mag=Math.hypot(localX,localForward),c=Math.cos(cameraHeading),s=Math.sin(cameraHeading);
-   const worldX=localX*c+localForward*s,worldY=localX*s-localForward*c;
-   cameraMotionStrength=Math.min(1,m.length/35)*Math.min(1,mag/2.5);
-   cameraVector=mag>.35?{dx:worldX,dy:worldY,strength:cameraMotionStrength,t:Date.now(),matches:m.length,rotation:omega,expansion}:null;
-   cameraMotion=m.length+' referências · '+(Math.abs(omega)>.025?'ajustando giro':Math.abs(expansion)>.012?'avanço/recuo detectado':'deslocamento lateral');
-  }else{cameraVector=null;cameraMotion='Poucas referências · mova devagar e mostre chão e paredes'}
+   const corrigidos=m.map(p=>({ ...p, dx:p.dx+omega*(p.y-cy), dy:p.dy-omega*(p.x-cx) }));
+   const tx=median(corrigidos.map(p=>p.dx));
+   const ty=median(corrigidos.map(p=>p.dy));
+   const solo=corrigidos.filter(p=>p.y>=43);
+   const base=solo.length>=5?solo:corrigidos;
+   const expansoes=base.map(p=>((p.x-cx)*p.dx+(p.y-cy)*p.dy)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2));
+   const expansion=median(expansoes);
+   /* Movimento lateral vem da translação residual; avanço vem da expansão radial
+      observada no chão. Um giro puro atualiza heading, mas não cria um segmento. */
+   const localX=-tx*.9;
+   const localForward=Math.max(-3.5,Math.min(3.5,expansion*58));
+   const mag=Math.hypot(localX,localForward),c=Math.cos(cameraHeading),sn=Math.sin(cameraHeading);
+   const worldX=localX*c+localForward*sn,worldY=localX*sn-localForward*c;
+   const qualidade=Math.min(1,m.length/28);
+   cameraMotionStrength=qualidade*Math.min(1,mag/1.35);
+   cameraVector=mag>.22?{dx:worldX,dy:worldY,strength:cameraMotionStrength,t:Date.now(),seq:(cameraVector?.seq||0)+1,matches:m.length,rotation:omega,expansion}:null;
+   cameraMotion=m.length+' referências · '+(Math.abs(omega)>.025?'giro compensado':Math.abs(expansion)>.009?'avanço estimado':'aguardando deslocamento');
+  }else{cameraVector=null;cameraMotion='Poucas referências · mostre chão, paredes e objetos'}
   camStatus.textContent='Câmera ativa · '+cameraMotion;camStatus.className='ativo';
  }
  cameraLast=gray;
 }
-/* Percurso visual relativo com compensação de rotação e avanço da cena. */
-let visualPos={x:mundo.w/2,y:mundo.h/2},visualLastSample=0,visualSamples=0;
+/* Integra cada quadro visual uma única vez. Isso evita repetir o mesmo vetor e
+   criar um amontoado de pontos quando o loop de leitura roda mais rápido que a câmera. */
+let visualPos={x:mundo.w/2,y:mundo.h/2},visualLastSample=0,visualSamples=0,visualLastSeq=0,visualTravel=0;
 function registrarDeslocamentoVisual(){
- if(!gpsActive||!cameraStream||!cameraVector||Date.now()-cameraVector.t>650)return;
- const v=cameraVector,mag=Math.hypot(v.dx,v.dy);
- if(mag<.45||v.strength<.12)return;
- const step=Math.min(10,mag*2.0);
+ if(!gpsActive||!cameraStream||!cameraVector||Date.now()-cameraVector.t>500)return;
+ const v=cameraVector;if(v.seq===visualLastSeq)return;visualLastSeq=v.seq;
+ const mag=Math.hypot(v.dx,v.dy);
+ if(mag<.2||v.strength<.08)return;
+ /* Escala deliberadamente relativa: o desenho acompanha o formato, não promete metros exatos. */
+ const step=Math.max(1.8,Math.min(8,mag*2.7));
  const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+v.dx/mag*step));
  const ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+v.dy/mag*step));
- if(Math.hypot(nx-visualPos.x,ny-visualPos.y)<1.2)return;
- visualPos={x:nx,y:ny};
+ const moved=Math.hypot(nx-visualPos.x,ny-visualPos.y);
+ if(moved<1.4)return;
+ visualPos={x:nx,y:ny};visualTravel+=moved;
  const now=Date.now(),sample={x:nx,y:ny,v:atual===null?undefined:atual,t:now,source:'visual'};
  gpsPath.push(sample);if(atual!==null)pts.push({x:nx,y:ny,v:atual,source:'visual'});
  visualSamples++;visualLastSample=now;
- $('gpsInfo').textContent='Percurso visual · '+visualSamples+' posições · '+(atual===null?'conecte ao Wi-Fi para colorir o mapa':atual+' dBm');
+ $('gpsInfo').textContent='Trajeto visual · '+visualSamples+' pontos · '+(atual===null?'conecte ao Wi-Fi para colorir':atual+' dBm')+' · giro separado do deslocamento';
  draw();
 }
 
