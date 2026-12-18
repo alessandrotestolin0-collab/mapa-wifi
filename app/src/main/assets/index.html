@@ -164,8 +164,26 @@ function draw(){
  for(const q of comodos){g.fillStyle=foto?'#3a455a55':'#262e3d';g.fillRect(q.x,q.y,q.w,q.h)}
  // Mancha de calor suavizada, colorida exclusivamente pelas amostras reais de RSSI.
  calor(g,pts);
+ // Trajeto contínuo: liga as leituras reais em ordem cronológica e colore cada trecho pelo RSSI medido.
+ // A transição entre duas amostras é apenas visual; não cria novas medições.
+ if(pts.length>1){
+  g.save();g.lineCap='round';g.lineJoin='round';
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i-1],b=pts[i],ca=cor(a.v),cb=cor(b.v);
+   if(Math.hypot(b.x-a.x,b.y-a.y)<0.8)continue;
+   const grad=g.createLinearGradient(a.x,a.y,b.x,b.y);
+   grad.addColorStop(0,'rgb('+ca.join(',')+')');grad.addColorStop(1,'rgb('+cb.join(',')+')');
+   g.strokeStyle=grad;g.lineWidth=20;g.globalAlpha=.30;g.shadowColor=grad;g.shadowBlur=20;
+   g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+   g.globalAlpha=.92;g.shadowBlur=8;g.lineWidth=10;
+   g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+  }
+  // Núcleos discretos reforçam os pontos amostrados sem ocultar o caminho.
+  g.shadowBlur=0;g.globalAlpha=.95;
+  for(const p of pts){const c=cor(p.v);g.fillStyle='rgb('+c.join(',')+')';g.beginPath();g.arc(p.x,p.y,4.5,0,Math.PI*2);g.fill()}
+  g.restore();
+ }
  g.restore();
- // O percurso aparece como nuvem térmica, sem linha rígida sobre as medições.
 
  for(const q of comodos){
   g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);
