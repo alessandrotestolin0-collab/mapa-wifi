@@ -287,28 +287,48 @@ function analisarQuadro(){
   const features=detectarPontos(cameraLast),m=acompanharPontos(cameraLast,gray,features);
   if(m.length>=8){
    const cx=64,cy=48;
-   /* Primeiro estima o giro global com todos os pontos; depois usa principalmente o chão
-      (metade inferior da imagem) para estimar avanço, reduzindo o efeito das paredes. */
-   const rotations=m.map(p=>((p.x-cx)*p.dy-(p.y-cy)*p.dx)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2));
-   const omega=median(rotations);
-   cameraHeading-=omega*1.15;
-   const corrigidos=m.map(p=>({ ...p, dx:p.dx+omega*(p.y-cy), dy:p.dy-omega*(p.x-cx) }));
-   const tx=median(corrigidos.map(p=>p.dx));
-   const ty=median(corrigidos.map(p=>p.dy));
-   const solo=corrigidos.filter(p=>p.y>=43);
+   /* Estima a rotação global pela mudança de direção dos vetores entre pares
+      de referências. A mediana de muitos pares rejeita melhor correspondências ruins
+      do que calcular o giro de cada ponto em relação ao centro da imagem. */
+   const angulos=[];
+   for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++){
+    const ax=m[j].x-m[i].x,ay=m[j].y-m[i].y;
+    const bx=ax+(m[j].dx-m[i].dx),by=ay+(m[j].dy-m[i].dy);
+    const tamanho=Math.hypot(ax,ay);
+    if(tamanho<9)continue;
+    const dot=ax*bx+ay*by,cross=ax*by-ay*bx;
+    if(dot>0)angulos.push(Math.atan2(cross,dot));
+   }
+   let theta=median(angulos);
+   if(!Number.isFinite(theta)||angulos.length<12)theta=0;
+   /* Limita saltos impossíveis entre quadros; a direção acumulada continua
+      acompanhando giros graduais feitos com o celular junto ao corpo. */
+   theta=Math.max(-.22,Math.min(.22,theta));
+   if(Math.abs(theta)<.0025)theta=0;
+   cameraHeading-=theta;
+   const corrigidos=m.map(p=>({
+    ...p,
+    dx:p.dx+theta*(p.y-cy),
+    dy:p.dy-theta*(p.x-cx)
+   }));
+   const solo=corrigidos.filter(p=>p.y>=39);
    const base=solo.length>=5?solo:corrigidos;
+   const tx=median(base.map(p=>p.dx));
    const expansoes=base.map(p=>((p.x-cx)*p.dx+(p.y-cy)*p.dy)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2));
    const expansion=median(expansoes);
-   /* Movimento lateral vem da translação residual; avanço vem da expansão radial
-      observada no chão. Um giro puro atualiza heading, mas não cria um segmento. */
+   /* Rotação é aplicada à orientação mesmo quando a pessoa gira no próprio eixo.
+      Só translação/expansão gera distância, evitando desenhar um falso avanço durante o giro. */
    const localX=-tx*.9;
    const localForward=Math.max(-3.5,Math.min(3.5,expansion*58));
    const mag=Math.hypot(localX,localForward),c=Math.cos(cameraHeading),sn=Math.sin(cameraHeading);
    const worldX=localX*c+localForward*sn,worldY=localX*sn-localForward*c;
-   const qualidade=Math.min(1,m.length/28);
-   cameraMotionStrength=qualidade*Math.min(1,mag/1.35);
-   cameraVector=mag>.22?{dx:worldX,dy:worldY,strength:cameraMotionStrength,t:Date.now(),seq:(cameraVector?.seq||0)+1,matches:m.length,rotation:omega,expansion}:null;
-   cameraMotion=m.length+' referências · '+(Math.abs(omega)>.025?'giro compensado':Math.abs(expansion)>.009?'avanço estimado':'aguardando deslocamento');
+   const qualidade=Math.min(1,m.length/28)*Math.min(1,angulos.length/80);
+   cameraMotionStrength=qualidade*Math.min(1,mag/1.1);
+   cameraVector=mag>.16&&cameraMotionStrength>.07?{
+    dx:worldX,dy:worldY,strength:cameraMotionStrength,t:Date.now(),
+    seq:(cameraVector?.seq||0)+1,matches:m.length,rotation:theta,expansion
+   }:null;
+   cameraMotion=m.length+' referências · '+(Math.abs(theta)>.012?'curva detectada':Math.abs(expansion)>.009?'avanço estimado':'estabilizando');
   }else{cameraVector=null;cameraMotion='Poucas referências · mostre chão, paredes e objetos'}
   camStatus.textContent='Câmera ativa · '+cameraMotion;camStatus.className='ativo';
  }
