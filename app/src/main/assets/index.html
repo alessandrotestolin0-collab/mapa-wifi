@@ -267,7 +267,7 @@ function analisarQuadro(){
 }
 
 /* Trajeto automático por GPS: coordenadas geográficas convertidas em metros relativos ao primeiro ponto. */
-let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null,gpsFiltered=null,gpsLastElapsed=0,gpsLastFixAt=0,gpsRawWindow=[];
+let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null,gpsFiltered=null,gpsLastElapsed=0,gpsLastFixAt=0,gpsRawWindow=[],gpsMotionCandidate=null,gpsMotionCount=0,gpsMoving=false;
 function blendAngle(a,b,w){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return a+d*w}
 function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.strength<.18)return fallback;return Math.atan2(v.x,-v.y)+offset}
 const GPS_MAP_SCALE=18; /* 18 unidades do mapa por metro, para o trajeto ficar legível no celular. */
@@ -289,6 +289,23 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  const med=(key)=>{const a=gpsRawWindow.map(p=>p[key]).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
  const robust={x:med('x'),y:med('y')};
  const rawDist=Math.hypot(robust.x-gpsFiltered.x,robust.y-gpsFiltered.y)/GPS_MAP_SCALE;
+ /* Não desenhar enquanto parado: exige deslocamento acumulado + velocidade em várias leituras. */
+ if(!gpsMoving){
+  if(!gpsMotionCandidate)gpsMotionCandidate={x:robust.x,y:robust.y};
+  const travel=Math.hypot(robust.x-gpsMotionCandidate.x,robust.y-gpsMotionCandidate.y)/GPS_MAP_SCALE;
+  const speedOk=measuredSpeed>=0.8&&(speedAccuracy<0||speedAccuracy<=1.8);
+  if(speedOk&&travel>=3.5){gpsMotionCount++;}else{gpsMotionCount=0;if(travel<1.8)gpsMotionCandidate={x:robust.x,y:robust.y};}
+  if(gpsMotionCount<3){
+   gpsLastElapsed=elapsed;gpsLastFixAt=now;
+   $('gpsInfo').textContent='Aguardando caminhada real · GPS ±'+acc.toFixed(1)+' m · '+gpsMotionCount+'/3 confirmações';
+   return;
+  }
+  gpsMoving=true;
+  gpsFiltered={x:gpsMotionCandidate.x,y:gpsMotionCandidate.y};
+  gpsLast={...gpsFiltered,t:now-900};
+  gpsMotionCandidate=null;
+  $('gpsInfo').textContent='Movimento confirmado · iniciando desenho do trajeto';
+ }
  const maxJump=Math.max(12,measuredSpeed*Math.max(dt,.5)*2.2+acc*1.8);
  if(rawDist>maxJump){$('gpsInfo').textContent='Salto de GPS ignorado ('+rawDist.toFixed(1)+' m). Precisão ±'+acc.toFixed(1)+' m';return;}
  const minMove=Math.max(1.4,Math.min(2.8,acc*.55));
@@ -319,7 +336,7 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 $('gpsStart').onclick=()=>{
  if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar.');return;}
- gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsActive=true;
+ gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
  const result=AndroidWifi.startTracking();
  $('gpsInfo').textContent=result;
  $('gpsStart').hidden=true;$('gpsStop').hidden=false;
