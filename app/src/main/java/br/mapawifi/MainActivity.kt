@@ -5,36 +5,42 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Looper
 import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
+import android.os.Looper
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import org.json.JSONObject
 
 class MainActivity : Activity() {
     private var retorno: ValueCallback<Array<Uri>>? = null
     private var daCamera: Uri? = null
-    private lateinit var locationManager: LocationManager
+    private val fused by lazy { LocationServices.getFusedLocationProviderClient(this) }
     @Volatile private var ultimaLocalizacao: Location? = null
-    private val gpsListener = LocationListener { nova ->
-        val atual = ultimaLocalizacao
-        // Prefere a posição mais precisa; evita que uma posição antiga ou grosseira
-        // substitua uma leitura GPS melhor.
-        // Prioriza a localização mais recente. Uma posição nova, mesmo um pouco menos
-        // precisa, ajuda a acompanhar o movimento em vez de manter uma coordenada parada.
-        if (atual == null || nova.time > atual.time ||
-            (nova.time == atual.time && nova.accuracy < atual.accuracy)) {
-            ultimaLocalizacao = Location(nova)
+    private var atualizacoesAtivas = false
+
+    private val locationCallback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            // Usa a localização mais recente entregue pelo provedor combinado do Android.
+            // O Fused Location Provider escolhe/combina GNSS, Wi-Fi e rede celular
+            // conforme disponibilidade, permissões e serviços do aparelho.
+            val nova = result.lastLocation ?: return
+            val atual = ultimaLocalizacao
+            if (atual == null || nova.time >= atual.time) {
+                ultimaLocalizacao = Location(nova)
+            }
         }
     }
 
@@ -57,69 +63,79 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
-        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
-        solicitarPermissaoGps()
+        solicitarPermissaoLocalizacao()
     }
 
-    private fun solicitarPermissaoGps() {
-        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (fine || coarse) iniciarGps() else requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+    private fun temPermissaoLocalizacao(): Boolean {
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
     }
 
-    private fun iniciarGps() {
+    private fun solicitarPermissaoLocalizacao() {
+        if (temPermissaoLocalizacao()) iniciarLocalizacaoCombinada()
+        else requestPermissions(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1
+        )
+    }
+
+    @Suppress("MissingPermission")
+    private fun iniciarLocalizacaoCombinada() {
+        if (!temPermissaoLocalizacao() || atualizacoesAtivas) return
         try {
-            val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (!fine && !coarse) return
-            // Usa os provedores disponíveis no aparelho. Em ambientes internos,
-            // a localização por rede pode ser melhor que o GPS; ao ar livre, o GPS
-            // normalmente oferece mais precisão.
-            val provedores = mutableListOf<String>()
-            if (fine && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                provedores.add(LocationManager.GPS_PROVIDER)
+            val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
+                .setMinUpdateIntervalMillis(500L)
+                .setMaxUpdateDelayMillis(1500L)
+                .build()
+            fused.lastLocation.addOnSuccessListener { anterior ->
+                if (anterior != null) {
+                    val atual = ultimaLocalizacao
+                    if (atual == null || anterior.time > atual.time) ultimaLocalizacao = Location(anterior)
+                }
             }
-            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                provedores.add(LocationManager.NETWORK_PROVIDER)
-            }
-            for (provider in provedores) {
-                try {
-                    locationManager.getLastKnownLocation(provider)?.let { nova ->
-                        val atual = ultimaLocalizacao
-                        if (atual == null || nova.accuracy < atual.accuracy ||
-                            nova.time > atual.time + 5_000L) {
-                            ultimaLocalizacao = Location(nova)
-                        }
-                    }
-                    locationManager.requestLocationUpdates(
-                        provider, 500L, 0f, gpsListener, Looper.getMainLooper()
-                    )
-                } catch (_: Exception) { }
-            }
-        } catch (_: Exception) { }
+            fused.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+                .addOnSuccessListener { atualizacoesAtivas = true }
+                .addOnFailureListener { atualizacoesAtivas = false }
+        } catch (_: SecurityException) {
+            atualizacoesAtivas = false
+        }
+    }
+
+    private fun pararLocalizacaoCombinada() {
+        if (!atualizacoesAtivas) return
+        try { fused.removeLocationUpdates(locationCallback) } catch (_: Exception) { }
+        atualizacoesAtivas = false
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1 && grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) iniciarGps()
+        if (requestCode == 1 && temPermissaoLocalizacao()) iniciarLocalizacaoCombinada()
     }
 
-    override fun onResume() { super.onResume(); if (::locationManager.isInitialized) iniciarGps() }
-    override fun onPause() { if (::locationManager.isInitialized) try { locationManager.removeUpdates(gpsListener) } catch (_: Exception) {}; super.onPause() }
+    override fun onResume() {
+        super.onResume()
+        if (temPermissaoLocalizacao()) iniciarLocalizacaoCombinada()
+    }
 
-    /** Oferece a câmera (Android 10 ou mais novo) e a galeria. */
+    override fun onPause() {
+        pararLocalizacaoCombinada()
+        super.onPause()
+    }
+
+    /** Oferece a câmera e a galeria para escolher uma imagem de referência. */
     private fun escolherFoto() {
         val galeria = Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
         val escolha = Intent.createChooser(galeria, "Foto do local")
         daCamera = null
         if (Build.VERSION.SDK_INT >= 29) {
             val dados = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "mapa-wifi-${System.currentTimeMillis()}.jpg")
-                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "mapa-wifi-${System.currentTimeMillis()}.jpg")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             }
-            daCamera = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, dados)
+            daCamera = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, dados)
             daCamera?.let {
-                val camera = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, it)
+                val camera = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, it)
                     .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 escolha.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(camera))
             }
@@ -131,7 +147,6 @@ class MainActivity : Activity() {
         if (requestCode != 2) return
         val daGaleria = data?.data
         val uri = if (resultCode != RESULT_OK) null else daGaleria ?: daCamera
-        // apaga o registro vazio quando a câmera não foi usada
         if (uri != daCamera) daCamera?.let { contentResolver.delete(it, null, null) }
         retorno?.onReceiveValue(uri?.let { arrayOf(it) })
         retorno = null
@@ -143,10 +158,10 @@ class MainActivity : Activity() {
             val l = ultimaLocalizacao ?: return "null"
             return JSONObject().put("lat", l.latitude).put("lon", l.longitude)
                 .put("accuracy", l.accuracy.toDouble()).put("time", l.time)
-                .put("provider", l.provider ?: "desconhecido").toString()
+                .put("provider", "fused").toString()
         }
 
-        /** Sinal real da rede conectada; "null" se não houver Wi-Fi. */
+        /** Sinal real da rede Wi-Fi conectada, informado pelo Android. */
         @Suppress("DEPRECATION")
         @JavascriptInterface
         fun read(): String {
