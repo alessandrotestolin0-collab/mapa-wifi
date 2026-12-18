@@ -134,7 +134,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
  for(const p of pts){if(p.source!=='gps'){bola(p,7,'#fff');bola(p,5,'rgb('+cor(p.v)+')')}}
- if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';g.lineWidth=28;g.shadowColor='rgba(255,110,0,.9)';g.shadowBlur=22;for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i],prev=gpsPath[Math.max(0,i-2)],next=gpsPath[Math.min(gpsPath.length-1,i+1)];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.quadraticCurveTo(X((a.x+b.x)/2),Y((a.y+b.y)/2),X(b.x),Y(b.y));g.strokeStyle='rgb('+cor(b.v)+')';g.stroke();}g.shadowBlur=0;}
+ if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';g.lineWidth=28;g.shadowColor='rgba(255,110,0,.9)';g.shadowBlur=22;for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i],prev=gpsPath[Math.max(0,i-2)],next=gpsPath[Math.min(gpsPath.length-1,i+1)];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.quadraticCurveTo(X((a.x+b.x)/2),Y((a.y+b.y)/2),X(b.x),Y(b.y));g.strokeStyle=b.v===undefined?'#ff8a24':'rgb('+cor(b.v)+')';g.stroke();}g.shadowBlur=0;}
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
@@ -276,6 +276,7 @@ function analisarQuadro(){
 }
 
 /* Trajeto automático por GPS: coordenadas geográficas convertidas em metros relativos ao primeiro ponto. */
+let arActive=false,arOrigin=null,arLast=null;
 let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null,gpsFiltered=null,gpsLastElapsed=0,gpsLastFixAt=0,gpsRawWindow=[],gpsMotionCandidate=null,gpsMotionCount=0,gpsMoving=false;
 function blendAngle(a,b,w){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return a+d*w}
 function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.strength<.18)return fallback;return Math.atan2(v.x,-v.y)+offset}
@@ -337,26 +338,51 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  if(gpsLast&&now-gpsLast.t<850)return;
  gpsFiltered=candidate;
  const v=atual;
- if(v!==null){const sample={x:candidate.x,y:candidate.y,v,t:now,accuracy:acc,speed:measuredSpeed};gpsPath.push(sample);pts.push({x:candidate.x,y:candidate.y,v,source:'gps'});}
+ const sample={x:candidate.x,y:candidate.y,v:v===null?undefined:v,t:now,accuracy:acc,speed:measuredSpeed,source:'gps'};gpsPath.push(sample);if(v!==null)pts.push({x:candidate.x,y:candidate.y,v,source:'gps'});
  gpsLast={...candidate,t:now};gpsLastElapsed=elapsed;gpsLastFixAt=now;
  $('gpsInfo').textContent='GPS ±'+acc.toFixed(1)+' m · '+(cameraStream?(cameraVector?'câmera + GPS':'câmera ativa'):'GPS filtrado')+' · '+gpsPath.length+' amostras'+(speedAccuracy>=0?' · vel. ±'+speedAccuracy.toFixed(1)+' m/s':'');
  draw();
 };
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
+window.onArStatus=(ok,status)=>{
+ $('gpsInfo').textContent=status;
+ if(ok){arActive=true;gpsActive=false;arOrigin=null;arLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;pararCamera();$('gpsInfo').textContent=status+' · desenho pela câmera, sem GPS.';}
+ else if($('gpsStop').dataset.fallback==='1'){
+  $('gpsStop').dataset.fallback='0';
+  gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
+  $('gpsInfo').textContent=status+' · modo alternativo por GPS. Em ambientes internos, a precisão pode ser limitada.';
+  const result=AndroidWifi.startTracking();$('gpsInfo').textContent+=' '+result;
+  iniciarCamera();
+ }
+};
+window.onArPose=(x,y,z,tracking)=>{
+ if(!arActive)return;
+ if(!tracking){$('gpsInfo').textContent='ARCore procurando referências visuais. Aponte a câmera para paredes e objetos com textura e iluminação.';return;}
+ if(!arOrigin)arOrigin={x,y,z};
+ const px=mundo.w/2+(x-arOrigin.x)*GPS_MAP_SCALE;
+ const py=mundo.h/2+(z-arOrigin.z)*GPS_MAP_SCALE;
+ if(arLast&&Math.hypot(px-arLast.x,py-arLast.y)<2.2)return;
+ const v=atual;
+ const sample={x:px,y:py,v:v===null?undefined:v,t:Date.now(),source:'ar'};
+ gpsPath.push(sample);
+ if(v!==null)pts.push({x:px,y:py,v,source:'ar'});
+ arLast={x:px,y:py};
+ $('gpsInfo').textContent='ARCore ativo · '+gpsPath.length+' posições rastreadas'+(v===null?' · conecte ao Wi-Fi para gerar o mapa de calor':' · sinal associado');
+ draw();
+};
 $('gpsStart').onclick=()=>{
- if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar.');return;}
- gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
- const result=AndroidWifi.startTracking();
- $('gpsInfo').textContent=result;
- $('gpsStart').hidden=true;$('gpsStop').hidden=false;
- iniciarCamera().then(ok=>{if(ok)$('gpsInfo').textContent+=' Câmera ativa: análise do movimento visual ligada.';else $('gpsInfo').textContent+=' A câmera não abriu; o trajeto continuará usando somente GPS.';});
+ if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar. O trajeto poderá ser desenhado, mas o mapa de calor exige leituras de sinal.');}
+ gpsActive=false;arActive=false;arOrigin=null;arLast=null;gpsPath=[];
+ $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='1';
+ $('gpsInfo').textContent='Verificando compatibilidade visual do aparelho…';
+ try{AndroidWifi.startArTracking();}catch(e){window.onArStatus(false,'ARCore não disponível neste aparelho.');}
 };
 $('gpsStop').onclick=()=>{
- gpsActive=false;
+ gpsActive=false;arActive=false;
  pararCamera();
- const result=AndroidWifi.stopTracking();
- $('gpsInfo').textContent=result+' '+gpsPath.length+' amostras registradas.';
- $('gpsStart').hidden=false;$('gpsStop').hidden=true;
+ try{AndroidWifi.stopTracking();AndroidWifi.stopArTracking();}catch(e){}
+ $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas.';
+ $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
 
 atualizar();setInterval(()=>{atualizar();if(!gpsActive)coletar()},1000);addEventListener('resize',()=>{draw();grafico()});
