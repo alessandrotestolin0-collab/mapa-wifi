@@ -34,7 +34,12 @@ class MainActivity : Activity() {
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             val bearing = if (location.hasBearing()) location.bearing else -1f
-            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},${if (location.hasSpeed()) location.speed else 0f},$bearing,${location.hasBearing()});"
+            val speed = if (location.hasSpeed()) location.speed else 0f
+            val speedAccuracy = if (Build.VERSION.SDK_INT >= 26 && location.hasSpeedAccuracy()) location.speedAccuracyMetersPerSecond else -1f
+            val bearingAccuracy = if (Build.VERSION.SDK_INT >= 26 && location.hasBearingAccuracy()) location.bearingAccuracyDegrees else -1f
+            val elapsed = location.elapsedRealtimeNanos
+            val mock = if (Build.VERSION.SDK_INT >= 31) location.isMock else location.isFromMockProvider
+            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},$speed,$bearing,${location.hasBearing()},$speedAccuracy,$bearingAccuracy,$elapsed,$mock);"
             runOnUiThread { webView?.evaluateJavascript(js, null) }
         }
         @Deprecated("Deprecated in Android") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
