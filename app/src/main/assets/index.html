@@ -60,13 +60,13 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">O trajeto é automático pelo GPS; não é necessário marcar posições na tela.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
 </section>
 <section class="tela" id="tcanal24" hidden>
-<div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura não altera o roteador.</p><div class="canais"><button data-band="24" aria-selected="true">2,4 GHz</button><button data-band="5" aria-selected="false">5 GHz</button></div><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura não altera o roteador.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
 <div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas em cada canal. Mais redes no mesmo canal podem aumentar a disputa pelo meio.</p><div id="chart24"></div></div>
 <div class="card"><h2>Redes encontradas em 2,4 GHz</h2><div id="list24" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Orientação</h2><p class="mut">Em 2,4 GHz, os canais 1, 6 e 11 são os conjuntos não sobrepostos mais usados em redes de 20 MHz. A melhor escolha depende das redes próximas e da largura configurada.</p></div>
 </section>
 <section class="tela" id="tcanal5" hidden>
-<div class="card"><h2>Análise de canais · 5 GHz</h2><p class="mut">Leitura separada da faixa de 5 GHz, com canais detectados no ambiente.</p><div class="canais"><button data-band="24" aria-selected="false">2,4 GHz</button><button data-band="5" aria-selected="true">5 GHz</button></div><div class="b" style="margin-top:10px"><button id="scan5" class="pri">Buscar redes próximas</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Análise de canais · 5 GHz</h2><p class="mut">Leitura separada da faixa de 5 GHz, com canais detectados no ambiente.</p><div class="b" style="margin-top:10px"><button id="scan5" class="pri">Buscar redes próximas</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
 <div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas por canal. A disponibilidade de canais depende do país, aparelho e roteador.</p><div id="chart5"></div></div>
 <div class="card"><h2>Redes encontradas em 5 GHz</h2><div id="list5" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
@@ -343,15 +343,14 @@ function renderCanais(banda){
  const chart=$('chart'+(chave===24?'24':'5')),list=$('list'+(chave===24?'24':'5'));
  if(!lista.length){chart.innerHTML='<p class="mut">Nenhuma rede dessa faixa foi detectada na última leitura.</p>';list.innerHTML='<p class="mut">Nenhuma rede detectada.</p>';return}
  const min=chave===24?1:36,max=chave===24?13:165,W=640,H=260,L=48,R=12,T=16,B=34;
- const x=c=>L+(c-min)/(max-min)*(W-L-R),y=v=>T+((-40-v)/55)*(H-T-B);
+ const x=c=>L+(c-min)/(max-min)*(W-L-R),y=v=>T+((-40-v)/55)*(H-T-B),base=H-B;
  const linhas=[];for(let db=-40;db>=-90;db-=10)linhas.push('<line x1="'+L+'" y1="'+y(db)+'" x2="'+(W-R)+'" y2="'+y(db)+'" stroke="#414047"/><text x="'+(L-8)+'" y="'+(y(db)+4)+'" fill="#aaa" font-size="12" text-anchor="end">'+db+'</text>');
  const canais=chave===24?Array.from({length:13},(_,i)=>i+1):[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165];
- canais.forEach(c=>linhas.push('<line x1="'+x(c)+'" y1="'+T+'" x2="'+x(c)+'" y2="'+(H-B)+'" stroke="#333238"/><text x="'+x(c)+'" y="'+(H-10)+'" fill="#bbb" font-size="'+(chave===24?12:10)+'" text-anchor="middle">'+c+'</text>'));
- const curvas=lista.map((r,i)=>{const c=canalDaFreq(r.frequency),cx=x(c),cy=y(Math.max(-95,Math.min(-40,r.rssi))),largura=(chave===24?2.2:2.5)*(W-L-R)/(max-min),cor=corRede(i),p=[];
-  for(let s=-1;s<=1.001;s+=.05){const xx=cx+s*largura,yy=cy+(H-T-B-cy)*(1-Math.exp(-Math.pow(s*2.2,2)));p.push((s===-1?'M':'L')+xx.toFixed(1)+' '+yy.toFixed(1))}
-  const path=p.join(' ')+' L'+(cx+largura).toFixed(1)+' '+(H-B)+' L'+(cx-largura).toFixed(1)+' '+(H-B)+' Z';
-  return '<path d="'+path+'" fill="'+cor+'" fill-opacity=".16" stroke="'+cor+'" stroke-width="2.5"><title>'+escapeCanal(r.ssid)+' · canal '+c+' · '+r.rssi+' dBm</title></path>'});
- chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Espectro Wi-Fi por canal" style="width:100%;height:auto;display:block;background:#19171b;border-radius:10px">'+linhas.join('')+curvas.join('')+'</svg><div class="canalmeta" style="margin-top:7px">Cada curva representa uma rede detectada. A altura indica o RSSI recebido; a largura é uma representação estimada, não uma medição de ocupação do espectro.</div>';
+ canais.forEach(c=>linhas.push('<line x1="'+x(c)+'" y1="'+T+'" x2="'+x(c)+'" y2="'+base+'" stroke="#333238"/><text x="'+x(c)+'" y="'+(H-10)+'" fill="#bbb" font-size="'+(chave===24?12:10)+'" text-anchor="middle">'+c+'</text>'));
+ const larguraCanal=chave===24?20:Math.max(13,(W-L-R)/(max-min)*4.2);
+ const blocos=lista.map((r,i)=>{const c=canalDaFreq(r.frequency),cx=x(c),top=y(Math.max(-95,Math.min(-40,r.rssi))),cor=corRede(i),w=larguraCanal;
+  return '<rect x="'+(cx-w/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+(base-top).toFixed(1)+'" rx="4" ry="4" fill="'+cor+'" fill-opacity=".20" stroke="'+cor+'" stroke-width="2.5"><title>'+escapeCanal(r.ssid)+' · canal '+c+' · '+r.rssi+' dBm</title></rect>'});
+ chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Espectro Wi-Fi por canal" style="width:100%;height:auto;display:block;background:#19171b;border-radius:10px">'+linhas.join('')+blocos.join('')+'</svg><div class="canalmeta" style="margin-top:7px">Cada bloco representa uma rede detectada. A altura indica o RSSI recebido; a largura é uma representação visual aproximada do canal, não uma medição de ocupação do espectro.</div>';
  const conectado=ler(),ordenadas=lista.slice().sort((a,b)=>b.rssi-a.rssi);
  list.innerHTML=ordenadas.map(r=>{const i=lista.indexOf(r),c=canalDaFreq(r.frequency),cor=corRede(i),ativo=conectado&&r.ssid===conectado.ssid;return '<div class="redecanal" style="display:grid;grid-template-columns:12px minmax(0,1fr) auto 24px;gap:10px;align-items:center"><i style="width:12px;height:12px;border-radius:50%;background:'+cor+'"></i><div style="min-width:0"><strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escapeCanal(r.ssid)+(ativo?' <span style="color:#4ade80;font-size:11px">CONECTADO</span>':'')+'</strong><div class="canalmeta">Canal '+c+'</div></div><b style="color:'+(r.rssi>=-67?'#4ade80':r.rssi>=-80?'#b6c94a':'#fb7185')+';white-space:nowrap">'+r.rssi+' dBm</b><span style="color:#aaa">›</span></div>'}).join('');
 }
