@@ -38,7 +38,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Desenhe os cômodos</strong><div class="mut">Arraste o dedo no mapa e dê um nome. Se quiser, use uma foto da planta ou um desenho.</div></div></div>
+<div class="p"><b>2</b><div><strong>Mapeie caminhando</strong><div class="mut">Não precisa desenhar a planta nem o percurso. O mapa de cobertura é formado automaticamente enquanto você caminha com o rastreamento visual ativo.</div></div></div>
 <div class="p"><b>3</b><div><strong>Meça andando</strong><div class="mut">Em Trajeto automático, aperte Iniciar e caminhe pelo ambiente. O aplicativo registra o percurso e as leituras Wi-Fi sem tocar ou arrastar no mapa. Em Ponto fixo, fique parado 5 segundos.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
@@ -52,9 +52,9 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </section>
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
-<div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Desenhe o primeiro cômodo: arraste o dedo de um canto ao outro.</p>
+<div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="comodo" class="pri">+ Cômodo</button><button data-m="trajeto">Trajeto</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar trajeto automático + câmera</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">GPS e câmera desligados. Permita localização e câmera para iniciar.</div><div class="b"><button id="fim" class="pri" hidden>Terminar trajeto manual</button></div>
+<div class="b"><button id="gpsStart" class="pri">Iniciar trajeto automático + câmera</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">GPS e câmera desligados. Permita localização e câmera para iniciar.</div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -139,7 +139,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
  if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
- if(!pts.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.fillText('Arraste o dedo para desenhar um cômodo',W/2,H/2)}}
+ if(!pts.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.fillText('Inicie o trajeto e caminhe pelo ambiente',W/2,H/2)}}
 const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
 /* encosta nas paredes dos cômodos vizinhos */
 const ima=(v,eixo,lado)=>{for(const q of comodos)for(const b of[q[eixo],q[eixo]+q[lado]])if(Math.abs(v-b)<35)return b;return v};
@@ -161,14 +161,14 @@ let ini=null;
 $('c').onpointerdown=e=>{if(!$('folha').hidden)return;ini=ponto(e);$('c').setPointerCapture(e.pointerId)};
 $('c').onpointermove=e=>{if(!ini||modo!='comodo')return;novoRet=retangulo(ini,ponto(e));draw()};
 $('c').onpointercancel=()=>{ini=null;novoRet=null;draw()};
-$('c').onpointerup=e=>{if(!ini)return;const p=ponto(e),toque=Math.hypot(p.x-ini.x,p.y-ini.y)<30;ini=null;
+$('c').onpointerup=e=>{if(!ini)return;const p=ponto(e),toque=Math.hypot(p.x-ini.x,p.y-ini.y)<30;ini=null;if(modo==='trajeto'){msg('O trajeto é 100% automático. Não toque nem arraste no mapa; caminhe pelo ambiente com o rastreamento iniciado.');novoRet=null;return draw()}
  if(modo=='comodo'){const q=comodos.find(c=>dentro(p,c));if(toque&&q){novoRet=null;return abrir(q)}if(novoRet&&novoRet.w>80&&novoRet.h>80){draw();return abrir(novoRet)}novoRet=null;msg('Arraste o dedo de um canto ao outro do cômodo.');return draw()}
  if(modo=='rot'){feitos.push({rot});rot=p;msg('Roteador marcado.')}
  else if(modo=='ponto'){if(spot)return msg('Aguarde a medição terminar.');if(atual===null)return msg('Sem Wi-Fi. Conecte o celular para medir.');spot={p,v:[atual]};msg('Medindo... fique parado.')}
  else{if(!rota){if(atual===null)return msg('Sem Wi-Fi. Conecte o celular para medir.');rota={wp:[{...p,t:Date.now()}],pend:[],n:0,i0:pts.length};$('fim').hidden=false;msg('Trajeto iniciado. Ande devagar e toque no mapa a cada virada.')}
   else{resolver(p);if(rota.parando)return encerrar();msg('Posição marcada. '+rota.n+' leituras gravadas.')}}
  draw()};
-const DICA={comodo:'Arraste para desenhar somente os limites do cômodo. Toque em um cômodo para renomear.',trajeto:'O percurso e o mapa de calor são registrados automaticamente ao caminhar. Use Iniciar trajeto automático; não toque no mapa.',ponto:'Toque onde você está e fique parado 5 segundos.',rot:'Toque no lugar onde fica o roteador.'};
+const DICA={comodo:'A criação de cômodos é opcional. Para mapear automaticamente, inicie o trajeto e caminhe pelo ambiente.',trajeto:'Percurso e mapa de calor automáticos. Inicie o rastreamento e caminhe; não toque nem arraste no mapa.',ponto:'Toque onde você está e fique parado 5 segundos.',rot:'Toque no lugar onde fica o roteador.'};
 function escolher(m){if(rota&&m!='trajeto')return msg('Termine ou desfaça o trajeto antes de trocar.');modo=m;for(const o of $('modos').children)o.className=o.dataset.m===m?'pri':''}
 for(const b of $('modos').children)b.onclick=()=>{escolher(b.dataset.m);if(modo==b.dataset.m)msg(DICA[modo])};
 $('foto').onclick=()=>{if(pts.length||comodos.length||rot)return msg('Para trocar a foto, limpe o mapa antes.');$('arq').click()};
@@ -371,10 +371,10 @@ window.onArPose=(x,y,z,tracking)=>{
  draw();
 };
 $('gpsStart').onclick=()=>{
- if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar. O trajeto poderá ser desenhado, mas o mapa de calor exige leituras de sinal.');}
- gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];
+ if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar. O percurso poderá ser registrado, mas o mapa de calor exige leituras reais de sinal.');}
+ escolher('trajeto');gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];
  $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='1';
- $('gpsInfo').textContent='Verificando compatibilidade visual do aparelho…';
+ $('gpsInfo').textContent='Iniciando rastreamento automático. Caminhe pelo ambiente sem tocar no mapa…';msg('Rastreamento iniciado. Caminhe pelo ambiente; não desenhe na tela.');
  try{AndroidWifi.startArTracking();}catch(e){window.onArStatus(false,'ARCore não disponível neste aparelho.');}
 };
 $('gpsStop').onclick=()=>{
