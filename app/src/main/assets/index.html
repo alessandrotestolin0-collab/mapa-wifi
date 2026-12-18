@@ -222,7 +222,7 @@ for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const ban
 
 
 /* Câmera: análise visual simples do deslocamento entre quadros. O GPS continua sendo a referência métrica do mapa. */
-let cameraStream=null, cameraTimer=null, cameraLast=null, cameraMotion='Aguardando movimento visual';
+let cameraStream=null, cameraTimer=null, cameraLast=null, cameraMotion='Aguardando movimento visual',cameraVector=null,cameraMotionStrength=0;
 const cam=$('cam'), camStatus=$('camstatus'), frame=document.createElement('canvas');frame.width=96;frame.height=72;
 const frameCtx=frame.getContext('2d',{willReadFrequently:true});
 async function iniciarCamera(){
@@ -231,14 +231,14 @@ async function iniciarCamera(){
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   cam.srcObject=cameraStream;cam.style.display='block';await cam.play();
   camStatus.textContent='Câmera ativa · análise visual';camStatus.className='ativo';
-  cameraLast=null;cameraTimer=setInterval(analisarQuadro,450);
+  cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraTimer=setInterval(analisarQuadro,350);
   return true;
  }catch(e){camStatus.textContent='Câmera: '+(e.message||'permissão negada');camStatus.className='erro';return false}
 }
 function pararCamera(){
  if(cameraTimer)clearInterval(cameraTimer);cameraTimer=null;
  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cam.srcObject=null;cam.style.display='none';
- camStatus.textContent='Câmera desligada';camStatus.className='';cameraLast=null;
+ camStatus.textContent='Câmera desligada';camStatus.className='';cameraLast=null;cameraVector=null;cameraMotionStrength=0;
 }
 function analisarQuadro(){
  if(!cameraStream||cam.readyState<2)return;
@@ -256,8 +256,10 @@ function analisarQuadro(){
    score/=Math.max(1,count);
    if(score<best){best=score;bx=dx;by=dy;}
   }
-  const magnitude=Math.hypot(bx,by);
-  cameraMotion=magnitude<1.5?'Pouco movimento visual':(Math.abs(bx)>Math.abs(by)?(bx>0?'Movimento lateral →':'Movimento lateral ←'):(by>0?'Movimento vertical ↓':'Movimento vertical ↑'));
+  const magnitude=Math.hypot(bx,by);cameraMotionStrength=Math.min(1,magnitude/5);
+  /* O deslocamento aparente da cena é oposto ao movimento do técnico. */
+  cameraVector=magnitude>=1.2?{x:-bx/magnitude,y:by/magnitude,strength:cameraMotionStrength,t:Date.now()}:null;
+  cameraMotion=magnitude<1.5?'Pouco movimento visual':(Math.abs(bx)>Math.abs(by)?(bx>0?'Cena deslocando à direita':'Cena deslocando à esquerda'):(by>0?'Cena deslocando para baixo':'Cena deslocando para cima'));
   camStatus.textContent='Câmera ativa · '+cameraMotion;
   camStatus.className='ativo';
  }
@@ -265,9 +267,11 @@ function analisarQuadro(){
 }
 
 /* Trajeto automático por GPS: coordenadas geográficas convertidas em metros relativos ao primeiro ponto. */
-let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null;
+let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null;
+function blendAngle(a,b,w){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return a+d*w}
+function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.strength<.18)return fallback;return Math.atan2(v.x,-v.y)+offset}
 function gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0),y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R};}
-window.onGpsFix=(lat,lon,acc,speed)=>{
+window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing)=>{
  if(!gpsActive)return;
  gpsAccuracy=acc;
  const now=Date.now();
@@ -275,6 +279,18 @@ window.onGpsFix=(lat,lon,acc,speed)=>{
  const p=gpsToWorld(lat,lon);
  if(!gpsLast){gpsLast={...p,t:now};$('gpsInfo').textContent='GPS fixado · precisão ±'+Math.round(acc)+' m';return;}
  const dist=Math.hypot(p.x-gpsLast.x,p.y-gpsLast.y);
+ const gpsCourse=hasBearing&&speed>0.8?Number(bearing):null;
+ /* GPS fixa escala/posição; câmera suaviza a direção entre fixes. O curso GPS recalibra o eixo visual em movimento. */
+ if(gpsCourse!==null){
+  const rad=gpsCourse*Math.PI/180;
+  if(cameraVector&&cameraVector.strength>.18&&Date.now()-cameraVector.t<1200){
+   const visualAngle=Math.atan2(cameraVector.x,-cameraVector.y);
+   let delta=rad-visualAngle;while(delta>Math.PI)delta-=2*Math.PI;while(delta< -Math.PI)delta+=2*Math.PI;
+   if(gpsHeadingOffset===null)gpsHeadingOffset=delta;else gpsHeadingOffset=gpsHeadingOffset*.88+delta*.12;
+  }
+  const fused=gpsHeadingOffset===null?rad:visualAngleToGps(cameraVector,gpsHeadingOffset,rad);
+  gpsHeadingSmooth=gpsHeadingSmooth===null?fused:blendAngle(gpsHeadingSmooth,fused,.28);
+ }
  if(acc>25){$('gpsInfo').textContent='GPS impreciso (±'+Math.round(acc)+' m). Aguardando melhorar…';return;}
  if(dist<1.2 && speed<0.45){$('gpsInfo').textContent='Parado · precisão ±'+Math.round(acc)+' m';return;}
  if(dist>35){$('gpsInfo').textContent='Salto de GPS ignorado ('+Math.round(dist)+' m). Precisão ±'+Math.round(acc)+' m';return;}
@@ -282,13 +298,13 @@ window.onGpsFix=(lat,lon,acc,speed)=>{
  const v=atual;
  if(v!==null){const sample={x:p.x,y:p.y,v,t:now,accuracy:acc};gpsPath.push(sample);pts.push({x:p.x,y:p.y,v});}
  gpsLast={...p,t:now};
- $('gpsInfo').textContent='Trajeto automático · ±'+Math.round(acc)+' m · '+gpsPath.length+' amostras';
+ $('gpsInfo').textContent='GPS ±'+Math.round(acc)+' m · '+(cameraStream?(cameraVector?'câmera + GPS combinados':'câmera ativa, aguardando movimento'):'GPS')+' · '+gpsPath.length+' amostras';
  draw();
 };
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 $('gpsStart').onclick=()=>{
  if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar.');return;}
- gpsOrigin=null;gpsLast=null;gpsPath=[];gpsActive=true;
+ gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsActive=true;
  const result=AndroidWifi.startTracking();
  $('gpsInfo').textContent=result;
  $('gpsStart').hidden=true;$('gpsStop').hidden=false;
