@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.os.SystemClock
+import org.json.JSONArray
 import android.location.Location
 import android.os.Build
 import android.os.Bundle
@@ -196,6 +198,44 @@ class MainActivity : Activity() {
             if (l != null) dados.put("lat", l.latitude).put("lon", l.longitude)
                 .put("accuracy", l.accuracy.toDouble()).put("time", l.time)
             return dados.toString()
+        }
+
+        /** Solicita uma nova varredura; o Android pode limitar a frequência e devolver cache. */
+        @Suppress("DEPRECATION")
+        @JavascriptInterface
+        fun scan(): String {
+            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val permitido = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (!permitido) return JSONObject().put("started", false).put("reason", "Permissão de localização precisa necessária para listar redes próximas.").toString()
+            return try {
+                val iniciou = wifi.startScan()
+                JSONObject().put("started", iniciou)
+                    .put("reason", if (iniciou) "Busca solicitada." else "Android limitou a nova busca; exibindo a última leitura disponível.")
+                    .toString()
+            } catch (e: Exception) {
+                JSONObject().put("started", false).put("reason", e.message ?: "Falha ao iniciar a busca.").toString()
+            }
+        }
+
+        /** Redes realmente retornadas pelo Wi-Fi ScanResult do Android. */
+        @Suppress("DEPRECATION")
+        @JavascriptInterface
+        fun scanResults(): String {
+            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val lista = JSONArray()
+            try {
+                val agora = SystemClock.elapsedRealtimeNanos()
+                for (r in wifi.scanResults ?: emptyList()) {
+                    val idade = ((agora - r.timestamp * 1000L).coerceAtLeast(0L) / 1_000_000_000L)
+                    lista.put(JSONObject()
+                        .put("ssid", r.SSID?.takeIf { it.isNotBlank() } ?: "(rede oculta)")
+                        .put("frequency", r.frequency)
+                        .put("rssi", r.level)
+                        .put("ageSeconds", idade)
+                        .put("capabilities", r.capabilities ?: ""))
+                }
+            } catch (_: SecurityException) { }
+            return lista.toString()
         }
 
         /** Sinal real da rede Wi-Fi conectada, informado pelo Android. */
