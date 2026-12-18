@@ -99,7 +99,7 @@ function amostrarGps(){
     gpsSuave.x+=(alvo.x-gpsSuave.x)*peso;gpsSuave.y+=(alvo.y-gpsSuave.y)*peso;
    }
   }
-  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
+  if(!visualAtivo)gpsPosicao={...gpsSuave};if(!visualAtivo&&gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
  }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
  $('gpscount').textContent=pts.length;
  $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto GPS é aproximado; a linha mostra o caminho registrado e os pontos mostram leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
@@ -217,6 +217,56 @@ $('ok').onclick=()=>$('guia').hidden=true;
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 
 let fluxoCamera=null, cameraTrack=null;
+let visualRAF=null, visualCanvas=null, visualCtx=null, visualAnterior=null, visualAtivo=false;
+let visualPos={x:500,y:600};
+const VW=160,VH=120,VESCALA=2.0;
+function cinzaVideo(){
+ if(!$('cam').videoWidth||$('cam').readyState<2)return null;
+ if(!visualCanvas){visualCanvas=document.createElement('canvas');visualCanvas.width=VW;visualCanvas.height=VH;visualCtx=visualCanvas.getContext('2d',{willReadFrequently:true});}
+ visualCtx.drawImage($('cam'),0,0,VW,VH);
+ const d=visualCtx.getImageData(0,0,VW,VH).data,a=new Uint8Array(VW*VH);
+ for(let i=0,j=0;i<d.length;i+=4,j++)a[j]=(d[i]*3+d[i+1]*6+d[i+2])/10;
+ return a;
+}
+function cantos(a){
+ const c=[];for(let y=5;y<VH-5;y+=2)for(let x=5;x<VW-5;x+=2){
+ const i=y*VW+x,gx=Math.abs(a[i+1]-a[i-1])+Math.abs(a[i+VW+1]-a[i+VW-1]),gy=Math.abs(a[i+VW]-a[i-VW])+Math.abs(a[i+VW+1]-a[i-VW-1]),score=Math.min(gx,gy)+.35*Math.max(gx,gy);
+ if(score>34)c.push({x,y,score});}
+ c.sort((p,q)=>q.score-p.score);const out=[];
+ for(const p of c){if(out.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>9)){out.push(p);if(out.length>=65)break}}
+ return out;
+}
+function rastrearImagem(){
+ if(!visualAtivo||!fluxoCamera)return;
+ const atual=cinzaVideo();
+ if(atual&&visualAnterior){
+  const pontos=cantos(visualAnterior),dxs=[],dys=[];
+  for(const p of pontos){let melhor=Infinity,bx=0,by=0;
+   for(let dy=-9;dy<=9;dy++)for(let dx=-9;dx<=9;dx++){
+    const x=p.x+dx,y=p.y+dy;if(x<3||x>=VW-3||y<3||y>=VH-3)continue;let erro=0;
+    for(let py=-2;py<=2;py++)for(let px=-2;px<=2;px++){const k=(p.y+py)*VW+p.x+px,z=(y+py)*VW+x+px;erro+=Math.abs(visualAnterior[k]-atual[z]);}
+    if(erro<melhor){melhor=erro;bx=dx;by=dy;}
+   }
+   if(melhor<1450){dxs.push(bx);dys.push(by);}
+  }
+  if(dxs.length>=6){
+   dxs.sort((a,b)=>a-b);dys.sort((a,b)=>a-b);
+   const dx=dxs[Math.floor(dxs.length/2)],dy=dys[Math.floor(dys.length/2)];
+   if(Math.abs(dx)<=8&&Math.abs(dy)<=8){
+    visualPos.x=Math.max(0,Math.min(mundo.w,visualPos.x-dx*VESCALA));
+    visualPos.y=Math.max(0,Math.min(mundo.h,visualPos.y-dy*VESCALA));
+    gpsPosicao={...visualPos};
+    if(!gpsTrilha.length||Math.hypot(gpsPosicao.x-gpsTrilha[gpsTrilha.length-1].x,gpsPosicao.y-gpsTrilha[gpsTrilha.length-1].y)>2)gpsTrilha.push({...gpsPosicao});
+    $('gpsmsg').textContent='Rastreamento visual ativo: '+dxs.length+' referências acompanhadas na imagem.';
+   }else $('gpsmsg').textContent='Movimento rápido demais para acompanhar; caminhe devagar.';
+  }else $('gpsmsg').textContent='Poucos detalhes visuais. Aponte para móveis, objetos ou texturas.';
+ }
+ if(atual)visualAnterior=atual;
+ draw();visualRAF=requestAnimationFrame(rastrearImagem);
+}
+function iniciarRastreamentoVisual(){visualAtivo=true;visualAnterior=null;visualPos={x:500,y:600};if(visualRAF)cancelAnimationFrame(visualRAF);visualRAF=requestAnimationFrame(rastrearImagem);}
+function pararRastreamentoVisual(){visualAtivo=false;if(visualRAF)cancelAnimationFrame(visualRAF);visualRAF=null;visualAnterior=null;}
+
 function estadoCamera(texto,tipo=''){
  $('camstatus').textContent=texto;$('camstatus').className=tipo;
 }
@@ -231,8 +281,9 @@ async function iniciarCamera(){
   if(cameraTrack)cameraTrack.addEventListener('ended',()=>{pararCamera('Câmera desconectada')});
   $('cam').style.display='block';
   $('camera').textContent='Desligar câmera';
-  estadoCamera('● Câmera traseira ativa','ativo');
-  msg('Câmera ativa como referência visual. O mapa e as medições reais de dBm ficam sobre a imagem; a posição ainda depende do GPS ou de marcação manual.');
+  estadoCamera('● Câmera + rastreamento visual','ativo');
+  iniciarRastreamentoVisual();
+  msg('Rastreamento visual ativo. Mantenha detalhes do ambiente visíveis e caminhe devagar.');
  }catch(e){
   if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
   cameraTrack=null;$('cam').srcObject=null;$('cam').style.display='none';
@@ -242,6 +293,7 @@ async function iniciarCamera(){
  }
 }
 function pararCamera(motivo='Câmera desligada'){
+ pararRastreamentoVisual();
  if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
  cameraTrack=null;$('cam').pause();$('cam').srcObject=null;$('cam').style.display='none';
  $('camera').textContent='Ligar câmera traseira';estadoCamera(motivo);
