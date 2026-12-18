@@ -114,22 +114,38 @@ $('gpscal').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsCalibrando=true;gp
 $('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,500);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; cada valor de RSSI informado pelo Android será colorido.';msg('GPS ativo: caminhe pelo local para preencher o mapa de calor.');};
 $('gpsstop').onclick=()=>{if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;if(gpsAmostras.length)$('gpsmsg').textContent='Mapeamento encerrado: '+gpsAmostras.length+' leituras GPS e '+pts.length+' pontos de sinal. Percurso aproximado '+gpsDist.toFixed(1)+' m.';draw()};
 let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
-function cor(v){const hex=faixa(v)[1].slice(1);return[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16))}
+function cor(v){
+ const stops=[[-90,[220,38,38]],[-80,[249,115,22]],[-72,[234,179,8]],[-67,[163,201,67]],[-60,[22,163,74]]];
+ if(v<=-90)return stops[0][1];if(v>=-60)return stops[4][1];
+ for(let i=0;i<stops.length-1;i++){const [v1,c1]=stops[i],[v2,c2]=stops[i+1];if(v>=v1&&v<=v2){const t=(v-v1)/(v2-v1);return c1.map((c,j)=>Math.round(c+(c2[j]-c)*t))}}
+ return [22,163,74];
+}
 const faixaDe=v=>{const a=Math.max(...v),b=Math.min(...v);return a===b?a+' dBm':a+' a '+b+' dBm'};
 const dentro=(p,q)=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y&&p.y<=q.y+q.h;
 const sinalDe=q=>{const v=pts.filter(p=>dentro(p,q)).map(p=>p.v);return v.length?media(v):null};
 /* Mancha de calor baseada nas leituras RSSI reais mais próximas; a suavização é apenas visual. */
 function calor(g,lista){
  if(!lista.length)return;
- const raio=115,passo=8,minX=Math.min(...lista.map(p=>p.x))-raio,maxX=Math.max(...lista.map(p=>p.x))+raio,minY=Math.min(...lista.map(p=>p.y))-raio,maxY=Math.max(...lista.map(p=>p.y))+raio;
- const w=maxX-minX,h=maxY-minY,nx=Math.max(1,Math.ceil(w/passo)),ny=Math.max(1,Math.ceil(h/passo)),t=document.createElement('canvas');
- t.width=nx;t.height=ny;const tg=t.getContext('2d'),img=tg.createImageData(nx,ny);
+ // Raio curto para não transformar o cômodo inteiro em uma única cor.
+ // A mancha acompanha as amostras GPS; áreas distantes permanecem sem preenchimento.
+ const raio=26,passo=4;
+ const minX=Math.min(...lista.map(p=>p.x))-raio,maxX=Math.max(...lista.map(p=>p.x))+raio;
+ const minY=Math.min(...lista.map(p=>p.y))-raio,maxY=Math.max(...lista.map(p=>p.y))+raio;
+ const w=maxX-minX,h=maxY-minY,nx=Math.max(1,Math.ceil(w/passo)),ny=Math.max(1,Math.ceil(h/passo));
+ const t=document.createElement('canvas');t.width=nx;t.height=ny;
+ const tg=t.getContext('2d'),img=tg.createImageData(nx,ny);
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-  const x=minX+(i+.5)*w/nx,y=minY+(j+.5)*h/ny;let dMin=Infinity,valor=null;
-  for(const p of lista){const d=(p.x-x)**2+(p.y-y)**2;if(d<dMin){dMin=d;valor=p.v}}
-  const d=Math.sqrt(dMin),o=(j*nx+i)*4;if(valor===null||d>raio)continue;
-  const c=cor(valor),fade=Math.max(0,Math.min(1,(raio-d)/38));
-  img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=Math.round(220*fade);
+  const x=minX+(i+.5)*w/nx,y=minY+(j+.5)*h/ny,o=(j*nx+i)*4;
+  let soma=[0,0,0],pesoTotal=0,distMin=Infinity;
+  for(const p of lista){
+   const d=Math.hypot(p.x-x,p.y-y);if(d<distMin)distMin=d;if(d>raio)continue;
+   const peso=Math.exp(-(d*d)/(2*13*13)),c=cor(p.v);
+   for(let z=0;z<3;z++)soma[z]+=c[z]*peso;pesoTotal+=peso;
+  }
+  if(!pesoTotal||distMin>raio)continue;
+  for(let z=0;z<3;z++)img.data[o+z]=Math.round(soma[z]/pesoTotal);
+  const borda=Math.max(0,Math.min(1,(raio-distMin)/9));
+  img.data[o+3]=Math.round(225*borda);
  }
  tg.putImageData(img,0,0);g.drawImage(t,minX,minY,w,h);
 }
