@@ -105,13 +105,22 @@ const dentro=(p,q)=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y&&p.y<=q.y+q.h;
 const sinalDe=q=>{const v=pts.filter(p=>dentro(p,q)).map(p=>p.v);return v.length?media(v):null};
 let atual=null,vis={k:1,x:0,y:0},editando=null,rota=null,spot=null;
 /* Mapa de calor: cada leitura real colore o entorno; longe de qualquer leitura a cor some. */
-function calor(g,q,lista){const densa=[];for(let i=0;i<lista.length;i++){const a=lista[i];densa.push(a);if(i){const b=lista[i-1],dist=Math.hypot(a.x-b.x,a.y-b.y),steps=Math.max(1,Math.ceil(dist/28));for(let j=1;j<steps;j++){const f=j/steps;densa.push({x:b.x+(a.x-b.x)*f,y:b.y+(a.y-b.y)*f,v:b.v+(a.v-b.v)*f})}}}lista=densa;const N=8,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Math.ceil(q.h/N)),t=document.createElement('canvas');t.width=nx;t.height=ny;const tg=t.getContext('2d'),d=tg.createImageData(nx,ny);
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let n=0,w8=0,perto=1e9;
-  for(const p of lista){const d2=(p.x-x)**2+(p.y-y)**2,w=Math.exp(-d2/(2*95*95));n+=w*p.v;w8+=w;if(d2<perto)perto=d2}
-  const c=cor(n/w8),o=(j*nx+i)*4,dist=Math.sqrt(perto),a=Math.max(0,Math.min(1,1-dist/245));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?175:235)}
- tg.putImageData(d,0,0);g.save();g.filter='blur(24px)';g.globalAlpha=.96;g.drawImage(t,q.x-45,q.y-45,q.w+90,q.h+90);g.restore()}
+function calor(g,q,lista){
+ /* Interpola leituras entre amostras consecutivas para que o calor forme uma faixa contínua sobre o caminho real. */
+ const densa=[];for(let i=0;i<lista.length;i++){const a=lista[i];if(Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.v))densa.push(a);if(i){const b=lista[i-1],dist=Math.hypot(a.x-b.x,a.y-b.y),steps=Math.max(1,Math.ceil(dist/12));for(let j=1;j<steps;j++){const f=j/steps;densa.push({x:b.x+(a.x-b.x)*f,y:b.y+(a.y-b.y)*f,v:b.v+(a.v-b.v)*f})}}}
+ if(!densa.length||q.w<=0||q.h<=0)return;
+ const N=5,nx=Math.max(2,Math.ceil(q.w/N)),ny=Math.max(2,Math.ceil(q.h/N)),t=document.createElement('canvas');t.width=nx;t.height=ny;const tg=t.getContext('2d'),d=tg.createImageData(nx,ny);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=q.x+(i+.5)*q.w/nx,y=q.y+(j+.5)*q.h/ny;let n=0,w8=0,perto=1e12;
+  for(const p of densa){const d2=(p.x-x)**2+(p.y-y)**2,w=Math.exp(-d2/(2*72*72));n+=w*p.v;w8+=w;if(d2<perto)perto=d2}
+  const c=cor(w8>1e-12?n/w8:-90),o=(j*nx+i)*4,dist=Math.sqrt(perto),a=Math.max(0,Math.min(1,1-dist/170));d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=a*(foto?210:255)}
+ tg.putImageData(d,0,0);g.save();g.filter='blur(18px)';g.globalAlpha=1;g.drawImage(t,q.x-28,q.y-28,q.w+56,q.h+56);g.restore()}
 function zonas(){const z=comodos.map(q=>({q,l:pts.filter(p=>dentro(p,q))})).filter(o=>o.l.length),fora=pts.filter(p=>!comodos.some(q=>dentro(p,q)));
- if(fora.length){const m=460,x0=Math.max(0,Math.min(...fora.map(p=>p.x))-m),x1=Math.min(mundo.w,Math.max(...fora.map(p=>p.x))+m),y0=Math.max(0,Math.min(...fora.map(p=>p.y))-m),y1=Math.min(mundo.h,Math.max(...fora.map(p=>p.y))+m);z.push({q:{x:x0,y:y0,w:x1-x0,h:y1-y0},l:fora})}
+ if(fora.length){const m=300,minX=Math.min(...fora.map(p=>p.x)),maxX=Math.max(...fora.map(p=>p.x)),minY=Math.min(...fora.map(p=>p.y)),maxY=Math.max(...fora.map(p=>p.y));
+ let x0=Math.max(0,minX-m),x1=Math.min(mundo.w,maxX+m),y0=Math.max(0,minY-m),y1=Math.min(mundo.h,maxY+m);
+ /* Um percurso perfeitamente reto pode ter largura ou altura zero: garantir uma área de renderização em torno da linha. */
+ if(x1-x0<180){const cx=(x0+x1)/2;x0=Math.max(0,cx-90);x1=Math.min(mundo.w,cx+90)}
+ if(y1-y0<180){const cy=(y0+y1)/2;y0=Math.max(0,cy-90);y1=Math.min(mundo.h,cy+90)}
+ z.push({q:{x:x0,y:y0,w:x1-x0,h:y1-y0},l:fora})}
  return z}
 function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  const k=Math.min(W/mundo.w,H/mundo.h),ox=(W-mundo.w*k)/2,oy=(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
