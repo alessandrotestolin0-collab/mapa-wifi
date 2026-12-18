@@ -17,6 +17,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.PermissionRequest
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -30,6 +31,7 @@ class MainActivity : Activity() {
     private val fused by lazy { LocationServices.getFusedLocationProviderClient(this) }
     @Volatile private var ultimaLocalizacao: Location? = null
     private var atualizacoesAtivas = false
+    private var pedidoCameraWeb: PermissionRequest? = null
 
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -53,6 +55,24 @@ class MainActivity : Activity() {
         web.fitsSystemWindows = true
         web.setBackgroundColor(0xFF0C0B0D.toInt())
         web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    val camera = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                    if (!camera) { request.deny(); return@runOnUiThread }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    } else {
+                        pedidoCameraWeb?.deny()
+                        pedidoCameraWeb = request
+                        requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)
+                    }
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pedidoCameraWeb == request) pedidoCameraWeb = null
+            }
+
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams): Boolean {
                 retorno?.onReceiveValue(null)
@@ -110,6 +130,13 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 1 && temPermissaoLocalizacao()) iniciarLocalizacaoCombinada()
+        if (requestCode == 2) {
+            val pedido = pedidoCameraWeb
+            pedidoCameraWeb = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pedido?.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+            } else pedido?.deny()
+        }
     }
 
     override fun onResume() {
