@@ -33,6 +33,8 @@ nav{display:flex;border-top:1px solid #1e2a40}nav button{background:none;border-
 .pri,.p b{background:linear-gradient(90deg,#e8102c,#ff6a00)!important;color:#fff}
 nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body,#guia{background:#0c0b0d}header,nav{border-color:#2a262b}
 .card,.tres div,#folha{background:#19171b}button{background:#2b272e}
+
+.canais{display:flex;gap:8px}.canais button[aria-selected=true]{background:linear-gradient(90deg,#e8102c,#ff6a00);color:white}.canalrow{display:grid;grid-template-columns:44px 1fr 52px;gap:8px;align-items:center;margin:9px 0;font-size:13px}.canalbar{height:12px;background:#302b31;border-radius:8px;overflow:hidden}.canalbar i{display:block;height:100%;border-radius:8px}.redecanal{padding:10px 0;border-top:1px solid #39323a}.redecanal strong{display:block}.canalmeta{font-size:12px;color:#a99eaa}
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
@@ -57,9 +59,20 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">O trajeto é automático pelo GPS; não é necessário marcar posições na tela.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e andar</button></div></div>
 </section>
-<section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
+<section class="tela" id="tcanal24" hidden>
+<div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura não altera o roteador.</p><div class="canais"><button data-band="24" aria-selected="true">2,4 GHz</button><button data-band="5" aria-selected="false">5 GHz</button></div><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas em cada canal. Mais redes no mesmo canal podem aumentar a disputa pelo meio.</p><div id="chart24"></div></div>
+<div class="card"><h2>Redes encontradas em 2,4 GHz</h2><div id="list24" class="mut">Nenhuma leitura realizada.</div></div>
+<div class="card"><h2>Orientação</h2><p class="mut">Em 2,4 GHz, os canais 1, 6 e 11 são os conjuntos não sobrepostos mais usados em redes de 20 MHz. A melhor escolha depende das redes próximas e da largura configurada.</p></div>
+</section>
+<section class="tela" id="tcanal5" hidden>
+<div class="card"><h2>Análise de canais · 5 GHz</h2><p class="mut">Leitura separada da faixa de 5 GHz, com canais detectados no ambiente.</p><div class="canais"><button data-band="24" aria-selected="false">2,4 GHz</button><button data-band="5" aria-selected="true">5 GHz</button></div><div class="b" style="margin-top:10px"><button id="scan5" class="pri">Buscar redes próximas</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas por canal. A disponibilidade de canais depende do país, aparelho e roteador.</p><div id="chart5"></div></div>
+<div class="card"><h2>Redes encontradas em 5 GHz</h2><div id="list5" class="mut">Nenhuma leitura realizada.</div></div>
+<div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
+</section>\n<section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
 </main>
-<nav><button data-t="tsinal" aria-selected="true">Sinal</button><button data-t="tmapa" aria-selected="false">Mapa</button><button data-t="tres" aria-selected="false">Resumo</button></nav>
+<nav><button data-t="tsinal" aria-selected="true">Sinal</button><button data-t="tmapa" aria-selected="false">Mapa</button><button data-t="tcanal24" aria-selected="false">2,4 GHz</button><button data-t="tcanal5" aria-selected="false">5 GHz</button><button data-t="tres" aria-selected="false">Resumo</button></nav>
 <script>
 const $=id=>document.getElementById(id);
 const F=[[-60,'#16a34a','Excelente','Sinal excelente.'],[-67,'#a3c943','Bom','Sinal bom.'],[-72,'#eab308','Regular','Sinal razoável.'],[-80,'#f97316','Fraco','Sinal fraco.'],[-999,'#dc2626','Muito ruim','Sinal muito fraco ou instável.']];
@@ -320,5 +333,34 @@ $('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.op
 $('opacidade').oninput();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fluxoCamera)pararCamera('Câmera pausada')});
 
-atualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
+
+const leiturasCanais={24:[],5:[]};
+const canalDaFreq=f=>f===2484?14:(f>=2412&&f<=2472?Math.round((f-2407)/5):(f>=5000&&f<5900?Math.round((f-5000)/5):null));
+function renderCanais(banda){
+ const chave=banda===24?24:5,lista=leiturasCanais[chave].filter(r=>canalDaFreq(r.frequency)!==null);
+ const agrupado={};for(const r of lista){const c=canalDaFreq(r.frequency);(agrupado[c]??=[]).push(r)}
+ const canais=Object.keys(agrupado).map(Number).sort((a,b)=>a-b);
+ const chart=$('chart'+(chave===24?'24':'5')),list=$('list'+(chave===24?'24':'5'));
+ if(!lista.length){chart.innerHTML='<p class="mut">Nenhuma rede dessa faixa foi detectada na última leitura.</p>';list.innerHTML='<p class="mut">Nenhuma rede detectada.</p>';return}
+ const max=Math.max(1,...canais.map(c=>agrupado[c].length));
+ chart.innerHTML=canais.map(c=>'<div class="canalrow"><strong>Canal '+c+'</strong><span class="canalbar"><i style="width:'+(agrupado[c].length/max*100)+'%;background:#ff7a1a"></i></span><b>'+agrupado[c].length+' rede(s)</b></div>').join('');
+ list.innerHTML=lista.slice().sort((a,b)=>b.rssi-a.rssi).map(r=>'<div class="redecanal"><strong>'+escapeCanal(r.ssid)+'</strong><div class="canalmeta">Canal '+canalDaFreq(r.frequency)+' · '+r.frequency+' MHz · '+r.rssi+' dBm'+(r.ageSeconds>0?' · leitura com '+r.ageSeconds+' s':' · leitura recente')+'</div></div>').join('');
+}
+function escapeCanal(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function buscarCanais(banda){
+ const sufixo=banda===24?'24':'5',status=$('scanstatus'+sufixo);
+ status.textContent='Solicitando leitura ao Android…';
+ try{
+  const resposta=JSON.parse(AndroidWifi.scan());
+  status.textContent=resposta.reason||'Busca solicitada.';
+  await new Promise(resolve=>setTimeout(resolve,2500));
+  const resultados=JSON.parse(AndroidWifi.scanResults());
+  leiturasCanais[banda]=resultados.filter(r=>banda===24?(r.frequency>=2400&&r.frequency<2500):(r.frequency>=4900&&r.frequency<5900));
+  renderCanais(banda);
+  status.textContent=leiturasCanais[banda].length+' rede(s) detectada(s). '+(resposta.started?'Varredura solicitada;':'O Android pode ter limitado a varredura;')+' os dados podem ser da última busca armazenada.';
+ }catch(e){status.textContent='Não foi possível ler as redes. Verifique Wi-Fi, localização e permissões do aplicativo.'}
+}
+$('scan24').onclick=()=>buscarCanais(24);$('scan5').onclick=()=>buscarCanais(5);
+for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const band=b.dataset.band==='24'?24:5;for(const x of document.querySelectorAll('[data-band]'))x.setAttribute('aria-selected',String(x===b));for(const navb of document.querySelectorAll('nav button')){const ativo=navb.dataset.t===(band===24?'tcanal24':'tcanal5');navb.setAttribute('aria-selected',String(ativo));if(navb.dataset.t)$(navb.dataset.t).hidden=!ativo}};
+\natualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
