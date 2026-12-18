@@ -54,7 +54,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
-<div class="b" id="modos"><button data-m="comodo" class="pri">+ Cômodo</button><button data-m="trajeto">Trajeto</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
+<div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
 <div class="b"><button id="gpsStart" class="pri">Iniciar trajeto automático + câmera</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">GPS e câmera desligados. Permita localização e câmera para iniciar.</div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
@@ -80,7 +80,7 @@ const $=id=>document.getElementById(id);
 $('startSpeedTest').onclick=()=>{try{AndroidWifi.openSpeedTest()}catch(e){msg('Não foi possível abrir o teste de velocidade.')}};
 const F=[[-60,'#16a34a','Excelente','Sinal excelente.'],[-67,'#a3c943','Bom','Sinal bom.'],[-72,'#eab308','Regular','Sinal razoável.'],[-80,'#f97316','Fraco','Sinal fraco.'],[-999,'#dc2626','Muito ruim','Sinal muito fraco ou instável.']];
 const faixa=v=>F.find(f=>v>=f[0]),pct=v=>Math.max(0,Math.min(100,Math.round((v+90)*100/50)));
-let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='comodo',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
+let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='trajeto',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
 const ler=()=>{try{return JSON.parse(window.AndroidWifi.read())}catch(e){return null}};
 const msg=t=>$('msg').textContent=t,media=a=>Math.round(a.reduce((s,v)=>s+v,0)/a.length);
 function tela(cv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1,g=cv.getContext('2d');cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);return{g,W,H}}
@@ -164,13 +164,13 @@ $('c').onpointerdown=e=>{if(!$('folha').hidden)return;ini=ponto(e);$('c').setPoi
 $('c').onpointermove=e=>{if(!ini||modo!='comodo')return;novoRet=retangulo(ini,ponto(e));draw()};
 $('c').onpointercancel=()=>{ini=null;novoRet=null;draw()};
 $('c').onpointerup=e=>{if(!ini)return;const p=ponto(e),toque=Math.hypot(p.x-ini.x,p.y-ini.y)<30;ini=null;if(modo==='trajeto'){msg('O trajeto é 100% automático. Não toque nem arraste no mapa; caminhe pelo ambiente com o rastreamento iniciado.');novoRet=null;return draw()}
- if(modo=='comodo'){const q=comodos.find(c=>dentro(p,c));if(toque&&q){novoRet=null;return abrir(q)}if(novoRet&&novoRet.w>80&&novoRet.h>80){draw();return abrir(novoRet)}novoRet=null;msg('Arraste o dedo de um canto ao outro do cômodo.');return draw()}
+ if(modo=='comodo'){novoRet=null;msg('A criação manual de cômodos foi removida. Use o trajeto automático.');return draw()}
  if(modo=='rot'){feitos.push({rot});rot=p;msg('Roteador marcado.')}
  else if(modo=='ponto'){if(spot)return msg('Aguarde a medição terminar.');if(atual===null)return msg('Sem Wi-Fi. Conecte o celular para medir.');spot={p,v:[atual]};msg('Medindo... fique parado.')}
  else{if(!rota){if(atual===null)return msg('Sem Wi-Fi. Conecte o celular para medir.');rota={wp:[{...p,t:Date.now()}],pend:[],n:0,i0:pts.length};$('fim').hidden=false;msg('Trajeto iniciado. Ande devagar e toque no mapa a cada virada.')}
   else{resolver(p);if(rota.parando)return encerrar();msg('Posição marcada. '+rota.n+' leituras gravadas.')}}
  draw()};
-const DICA={comodo:'A criação de cômodos é opcional. Para mapear automaticamente, inicie o trajeto e caminhe pelo ambiente.',trajeto:'Percurso e mapa de calor automáticos. Inicie o rastreamento e caminhe; não toque nem arraste no mapa.',ponto:'Toque onde você está e fique parado 5 segundos.',rot:'Toque no lugar onde fica o roteador.'};
+const DICA={comodo:'A criação manual de cômodos foi desativada.',trajeto:'Percurso e mapa de calor automáticos. Inicie o rastreamento e caminhe; não toque nem arraste no mapa.',ponto:'Toque onde você está e fique parado 5 segundos.',rot:'Toque no lugar onde fica o roteador.'};
 function escolher(m){if(rota&&m!='trajeto')return msg('Termine ou desfaça o trajeto antes de trocar.');modo=m;for(const o of $('modos').children)o.className=o.dataset.m===m?'pri':''}
 for(const b of $('modos').children)b.onclick=()=>{escolher(b.dataset.m);if(modo==b.dataset.m)msg(DICA[modo])};
 $('foto').onclick=()=>{if(pts.length||comodos.length||rot)return msg('Para trocar a foto, limpe o mapa antes.');$('arq').click()};
@@ -348,7 +348,7 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 window.onArStatus=(ok,status)=>{
  $('gpsInfo').textContent=status;
- if(ok){arActive=true;gpsActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;pararCamera();$('gpsInfo').textContent=status+' · desenho pela câmera, sem GPS.';}
+ if(ok){arActive=true;gpsActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;$('gpsInfo').textContent=status+' · câmera e rastreamento visual.';}
  else if($('gpsStop').dataset.fallback==='1'){
   $('gpsStop').dataset.fallback='0';
   gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
@@ -372,12 +372,14 @@ window.onArPose=(x,y,z,tracking)=>{
  $('gpsInfo').textContent='ARCore ativo · '+gpsPath.length+' posições rastreadas'+(v===null?' · conecte ao Wi-Fi para gerar o mapa de calor':' · sinal associado');
  draw();
 };
-$('gpsStart').onclick=()=>{
- if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar. O percurso poderá ser registrado, mas o mapa de calor exige leituras reais de sinal.');}
- escolher('trajeto');gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];
- $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='1';
- $('gpsInfo').textContent='Iniciando rastreamento automático. Caminhe pelo ambiente sem tocar no mapa…';msg('Rastreamento iniciado. Caminhe pelo ambiente; não desenhe na tela.');
- try{AndroidWifi.startArTracking();}catch(e){window.onArStatus(false,'ARCore não disponível neste aparelho.');}
+$('gpsStart').onclick=async()=>{
+ escolher('trajeto');gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];pts=[];gpsLast=null;gpsOrigin=null;
+ $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='0';
+ $('gpsInfo').textContent='Abrindo câmera traseira…';msg('Câmera iniciando. Caminhe devagar pelo ambiente; não toque no mapa.');
+ const cameraOk=await iniciarCamera();
+ if(!cameraOk){$('gpsInfo').textContent='Não foi possível abrir a câmera. Verifique a permissão de câmera do Android.';$('gpsStart').hidden=false;$('gpsStop').hidden=true;return;}
+ try{const result=AndroidWifi.startTracking();gpsActive=true;$('gpsInfo').textContent='Câmera ativa. '+result+' O mapa de calor depende das leituras Wi-Fi.';}
+ catch(e){$('gpsInfo').textContent='Câmera ativa, mas não foi possível iniciar a localização: '+e.message;}
 };
 $('gpsStop').onclick=()=>{
  gpsActive=false;arActive=false;
