@@ -235,6 +235,7 @@ for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const ban
 /* Rastreamento visual por pontos de interesse: estima translação, rotação e expansão da cena.
    A câmera deve apontar para a frente, incluindo chão e ambiente. Sem IMU; escala relativa sujeita a deriva. */
 let cameraStream=null,cameraTimer=null,cameraLast=null,cameraMotion='Aguardando referências visuais',cameraVector=null,cameraMotionStrength=0,cameraHeading=0;
+let cameraFrameSeq=0;
 const cam=$('cam'),camStatus=$('camstatus'),frame=document.createElement('canvas');frame.width=128;frame.height=96;
 const frameCtx=frame.getContext('2d',{willReadFrequently:true});
 function median(a){if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]}
@@ -326,7 +327,7 @@ function analisarQuadro(){
    cameraMotionStrength=qualidade*Math.min(1,mag/1.1);
    cameraVector=mag>.16&&cameraMotionStrength>.07?{
     dx:worldX,dy:worldY,strength:cameraMotionStrength,t:Date.now(),
-    seq:(cameraVector?.seq||0)+1,matches:m.length,rotation:theta,expansion
+    seq:++cameraFrameSeq,matches:m.length,rotation:theta,expansion
    }:null;
    cameraMotion=m.length+' referências · '+(Math.abs(theta)>.012?'curva detectada':Math.abs(expansion)>.009?'avanço estimado':'estabilizando');
   }else{cameraVector=null;cameraMotion='Poucas referências · mostre chão, paredes e objetos'}
