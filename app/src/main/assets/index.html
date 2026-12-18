@@ -82,7 +82,7 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
  grafico()}
 function lerGps(){try{return JSON.parse(window.AndroidWifi.location())}catch(e){return null}}
 const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/180,dp=(b.lat-a.lat)*Math.PI/180,dl=(b.lon-a.lon)*Math.PI/180;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
-let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
+let mapaAtivo=false;let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
 const GPS_ESCALA=10;
 function amostrarGps(){
  const p=lerGps();let gpsAceito=false;
@@ -117,8 +117,8 @@ $('gpscal').onclick=()=>{
  if(!Number.isFinite(metros)||metros<.5||metros>20||delta<8){$('gpsmsg').textContent='Calibração insuficiente. Repita caminhando em linha reta com boa textura na imagem.';return}
  const pixels=delta/calibracaoCamera.base;VESCALA=Math.max(.15,Math.min(18,metros*100/pixels));calibracaoCamera=null;$('gpscal').textContent='Marcar início';$('gpsmsg').textContent='Escala calibrada pela câmera. A distância ainda é estimada e pode variar com luz, textura e perspectiva.';
 };
-$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;distanciaVisual=0;gpsOrigem=null;gpsPosicao={...visualPos};gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,500);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; o GPS combinado posiciona o trajeto quando houver localização disponível, e cada leitura de RSSI é registrada.';msg('Rastreamento pela câmera ativo quando ligada. O GPS fica apenas como apoio; em ambientes internos, a câmera estima o deslocamento relativo pela imagem.');};
-$('gpsstop').onclick=()=>{if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;if(gpsAmostras.length)$('gpsmsg').textContent='Mapeamento encerrado: '+gpsAmostras.length+' leituras GPS e '+pts.length+' pontos de sinal. Percurso aproximado '+gpsDist.toFixed(1)+' m.';draw()};
+$('gpsstart').onclick=()=>{if(mapaAtivo||gpsCalibrando)return;if(!fluxoCamera){$('gpsmsg').textContent='Ligue a câmera antes de iniciar o teste.';return}mapaAtivo=true;gpsAmostras=[];gpsDist=0;distanciaVisual=0;gpsOrigem=null;gpsPosicao={...visualPos};gpsSuave=null;gpsTrilha=[];pts=[];gpsUltimaMedicao=0;gpsTimer=setInterval(amostrarGps,500);$('gpsmsg').textContent='TESTE EM ANDAMENTO: percurso e leituras de sinal sendo registrados.';$('gpsstart').textContent='Teste iniciado';msg('Teste iniciado. O registro só começou agora.');draw();};
+$('gpsstop').onclick=()=>{mapaAtivo=false;if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;$('gpsmsg').textContent='Teste parado. '+pts.length+' pontos de sinal registrados; percurso visual '+distanciaVisual.toFixed(1)+' m.';$('gpsstart').textContent='Iniciar mapa';draw()};
 let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
 function cor(v){
  const stops=[[-90,[220,38,38]],[-80,[249,115,22]],[-72,[234,179,8]],[-67,[163,201,67]],[-60,[22,163,74]]];
@@ -266,11 +266,14 @@ function rastrearImagem(){
    if(Math.abs(dx)<=11&&Math.abs(dy)<=11&&dispersao<3.5){
     visualPos.x=Math.max(0,Math.min(mundo.w,visualPos.x-dx*VESCALA));
     visualPos.y=Math.max(0,Math.min(mundo.h,visualPos.y-dy*VESCALA));
-    gpsPosicao={...visualPos};distanciaVisual+=Math.hypot(dx*VESCALA,dy*VESCALA)/100;$('gpsdist').textContent=distanciaVisual.toFixed(1)+' m';
-    if(!gpsTrilha.length||Math.hypot(gpsPosicao.x-gpsTrilha[gpsTrilha.length-1].x,gpsPosicao.y-gpsTrilha[gpsTrilha.length-1].y)>1.2)gpsTrilha.push({...gpsPosicao});
-    const leitura=ler();
-    if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&Date.now()-gpsUltimaMedicao>=950){pts.push({x:visualPos.x,y:visualPos.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now()}
-    $('gpsmsg').textContent='Câmera acompanhando '+dxs.length+' referências · estabilidade '+dispersao.toFixed(1);
+    gpsPosicao={...visualPos};
+    if(mapaAtivo){
+     distanciaVisual+=Math.hypot(dx*VESCALA,dy*VESCALA)/100;$('gpsdist').textContent=distanciaVisual.toFixed(1)+' m';
+     if(!gpsTrilha.length||Math.hypot(gpsPosicao.x-gpsTrilha[gpsTrilha.length-1].x,gpsPosicao.y-gpsTrilha[gpsTrilha.length-1].y)>1.2)gpsTrilha.push({...gpsPosicao});
+     const leitura=ler();
+     if(leitura&&Number.isFinite(leitura.rssi)&&leitura.rssi>-127&&leitura.rssi<0&&Date.now()-gpsUltimaMedicao>=950){pts.push({x:visualPos.x,y:visualPos.y,v:leitura.rssi,t:Date.now()});gpsUltimaMedicao=Date.now()}
+     $('gpsmsg').textContent='Teste ativo: câmera acompanhando '+dxs.length+' referências · estabilidade '+dispersao.toFixed(1);
+    }else $('gpsmsg').textContent='Câmera pronta. Toque em Iniciar mapa para começar a registrar o percurso e as leituras.';
    }else $('gpsmsg').textContent='Imagem instável ou giro rápido. Movimente devagar e mantenha texturas visíveis.';
   }else $('gpsmsg').textContent='Poucas referências confiáveis. Aponte para móveis, rejuntes ou objetos com textura.';
  }
@@ -294,9 +297,9 @@ async function iniciarCamera(){
   if(cameraTrack)cameraTrack.addEventListener('ended',()=>{pararCamera('Câmera desconectada')});
   $('cam').style.display='block';
   $('camera').textContent='Desligar câmera';
-  estadoCamera('● Câmera + rastreamento visual','ativo');
+  estadoCamera('● Câmera pronta · teste parado','ativo');
   iniciarRastreamentoVisual();
-  msg('Rastreamento visual ativo. Mantenha detalhes do ambiente visíveis e caminhe devagar.');
+  msg('Câmera ligada em modo de espera. Toque em Iniciar mapa para começar a registrar.');
  }catch(e){
   if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
   cameraTrack=null;$('cam').srcObject=null;$('cam').style.display='none';
@@ -306,6 +309,7 @@ async function iniciarCamera(){
  }
 }
 function pararCamera(motivo='Câmera desligada'){
+ mapaAtivo=false;if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;$('gpsstart').textContent='Iniciar mapa';
  pararRastreamentoVisual();
  if(fluxoCamera){fluxoCamera.getTracks().forEach(t=>t.stop());fluxoCamera=null}
  cameraTrack=null;$('cam').pause();$('cam').srcObject=null;$('cam').style.display='none';
