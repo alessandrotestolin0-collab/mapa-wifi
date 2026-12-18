@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     @Volatile private var ultimaLocalizacao: Location? = null
     private var atualizacoesAtivas = false
     private var pedidoCameraWeb: PermissionRequest? = null
+    private var webView: WebView? = null
 
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -51,7 +52,11 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val web = WebView(this)
+        webView = web
         web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.mediaPlaybackRequiresUserGesture = false
+        web.settings.allowFileAccess = true
         web.addJavascriptInterface(Ponte(), "AndroidWifi")
         web.fitsSystemWindows = true
         web.setBackgroundColor(0xFF0C0B0D.toInt())
@@ -142,10 +147,13 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        webView?.onResume()
         if (temPermissaoLocalizacao()) iniciarLocalizacaoCombinada()
     }
 
     override fun onPause() {
+        webView?.evaluateJavascript("if(typeof pararCamera==='function')pararCamera()", null)
+        webView?.onPause()
         pararLocalizacaoCombinada()
         super.onPause()
     }
