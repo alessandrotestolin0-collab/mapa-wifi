@@ -128,7 +128,7 @@ function calor(g,lista){
  if(!lista.length)return;
  // Raio curto para não transformar o cômodo inteiro em uma única cor.
  // A mancha acompanha as amostras GPS; áreas distantes permanecem sem preenchimento.
- const raio=26,passo=4;
+ const raio=15,passo=3;
  const minX=Math.min(...lista.map(p=>p.x))-raio,maxX=Math.max(...lista.map(p=>p.x))+raio;
  const minY=Math.min(...lista.map(p=>p.y))-raio,maxY=Math.max(...lista.map(p=>p.y))+raio;
  const w=maxX-minX,h=maxY-minY,nx=Math.max(1,Math.ceil(w/passo)),ny=Math.max(1,Math.ceil(h/passo));
@@ -139,12 +139,12 @@ function calor(g,lista){
   let soma=[0,0,0],pesoTotal=0,distMin=Infinity;
   for(const p of lista){
    const d=Math.hypot(p.x-x,p.y-y);if(d<distMin)distMin=d;if(d>raio)continue;
-   const peso=Math.exp(-(d*d)/(2*13*13)),c=cor(p.v);
+   const peso=Math.exp(-(d*d)/(2*7*7)),c=cor(p.v);
    for(let z=0;z<3;z++)soma[z]+=c[z]*peso;pesoTotal+=peso;
   }
   if(!pesoTotal||distMin>raio)continue;
   for(let z=0;z<3;z++)img.data[o+z]=Math.round(soma[z]/pesoTotal);
-  const borda=Math.max(0,Math.min(1,(raio-distMin)/9));
+  const borda=Math.max(0,Math.min(1,(raio-distMin)/5));
   img.data[o+3]=Math.round(225*borda);
  }
  tg.putImageData(img,0,0);g.drawImage(t,minX,minY,w,h);
@@ -176,7 +176,7 @@ function draw(){
  if(pts.length>1){
   g.beginPath();g.moveTo(X(pts[0].x),Y(pts[0].y));
   for(let i=1;i<pts.length;i++)g.lineTo(X(pts[i].x),Y(pts[i].y));
-  g.lineCap='round';g.lineJoin='round';g.strokeStyle='#fff0bd';g.globalAlpha=.58;g.lineWidth=8;g.stroke();g.globalAlpha=1;
+  g.lineCap='round';g.lineJoin='round';g.strokeStyle='#fff0bd';g.globalAlpha=.82;g.lineWidth=13;g.stroke();g.globalAlpha=1;
  }else if(pts.length===1){
   const p=pts[0];g.beginPath();g.arc(X(p.x),Y(p.y),4,0,Math.PI*2);g.fillStyle='#fff0bd';g.globalAlpha=.7;g.fill();g.globalAlpha=1;
  }
