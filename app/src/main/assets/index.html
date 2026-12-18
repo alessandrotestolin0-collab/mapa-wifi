@@ -99,7 +99,7 @@ function amostrarGps(){
     gpsSuave.x+=(alvo.x-gpsSuave.x)*peso;gpsSuave.y+=(alvo.y-gpsSuave.y)*peso;
    }
   }
-  if(!visualAtivo)gpsPosicao={...gpsSuave};if(!visualAtivo&&gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
+  if(!visualAtivo){gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});}
  }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
  $('gpscount').textContent=pts.length;
  $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto GPS é aproximado; a linha mostra o caminho registrado e os pontos mostram leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
