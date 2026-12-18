@@ -19,6 +19,7 @@ import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.PermissionRequest
 import android.webkit.WebView
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,6 +53,12 @@ class MainActivity : Activity() {
         web.fitsSystemWindows = true
         web.setBackgroundColor(0xFF0C0B0D.toInt())
         web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    val cameraGranted = checkSelfPermission(Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    if (cameraGranted && request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else request.deny()
+                }
+            }
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams): Boolean {
                 retorno?.onReceiveValue(null)
@@ -65,7 +72,7 @@ class MainActivity : Activity() {
         // O Android exige a permissão de localização para informar o nome da rede e listar redes próximas.
         // O app não usa o GPS para posicionar nada.
         requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA), 1)
     }
 
     override fun onResume() { super.onResume(); webView?.onResume() }
