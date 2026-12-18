@@ -17,8 +17,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#08101c;background:linear-gradient(90deg,#dc2626,#f97316 25%,#eab308 50%,#a3c943 75%,#16a34a)}
 #folha{position:fixed;left:0;right:0;bottom:0;background:#141d30;border-radius:20px 20px 0 0;padding:18px 16px;z-index:4;box-shadow:0 -10px 30px #000a}#nome{width:100%;font:600 18px system-ui;padding:12px;border-radius:12px;border:1px solid #33466b;background:#0b1220;color:#fff}
 #sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#sug button{flex:none;padding:8px 12px}#resumo td{padding:8px 4px;border-top:1px solid #22304b}
-#area{flex:1;min-height:260px;position:relative;background:#05070c;overflow:hidden}#cam{position:absolute;right:10px;top:10px;width:112px;height:150px;object-fit:cover;display:none;border:2px solid #ff7a1a;border-radius:12px;z-index:3;opacity:.88;transform:scaleX(-1)}#c{position:absolute;inset:0;width:100%;height:100%;background:transparent;z-index:1}
-#camstatus{position:absolute;top:9px;left:10px;background:#141d30dd;border:1px solid #ffffff33;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;z-index:2;pointer-events:none}#camstatus.ativo{color:#86efac}#camstatus.erro{color:#fca5a5}#camcontroles{display:flex;align-items:center;gap:10px;background:#19171b;border-radius:12px;padding:7px 10px;font-size:12px}#camcontroles label{white-space:nowrap;color:#c3cee0}#opacidade{width:100%;accent-color:#ff6a00}#vivo{pointer-events:none;position:absolute;bottom:8px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
+#area{flex:1 0 58vh;height:58vh;min-height:440px;position:relative;background:#05070c;overflow:hidden}#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;border:0;border-radius:0;z-index:0;opacity:1;transform:none}#c{position:absolute;inset:0;width:100%;height:100%;background:transparent;z-index:1}
+#camstatus{position:absolute;top:9px;left:10px;background:#141d30dd;border:1px solid #ffffff33;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;z-index:2;pointer-events:none;backdrop-filter:blur(8px)}#camstatus.ativo{color:#86efac}#camstatus.erro{color:#fca5a5}#camcontroles{display:flex;align-items:center;gap:10px;background:#19171b;border-radius:12px;padding:7px 10px;font-size:12px}#camcontroles label{white-space:nowrap;color:#c3cee0}#opacidade{width:100%;accent-color:#ff6a00}#vivo{pointer-events:none;position:absolute;bottom:8px;left:10px;background:#141d30;border-radius:999px;padding:7px 14px;font-weight:700}
 .leg{display:flex;justify-content:space-around;font-size:12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .pe{padding:10px 16px;display:flex;flex-direction:column;gap:8px}#msg{margin:0;font-size:13px;color:#c3cee0}
 .b{display:flex;gap:8px}button{font:600 14px system-ui;border:0;border-radius:12px;padding:12px 6px;background:#22304b;color:#eef2f8;flex:1}
@@ -125,7 +125,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
  for(const p of pts){bola(p,7,'#fff');bola(p,5,'rgb('+cor(p.v)+')')}
- if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.strokeStyle='rgb('+cor(b.v)+')';g.lineWidth=13;g.shadowColor='rgba(255,110,0,.75)';g.shadowBlur=14;g.stroke();g.shadowBlur=0;}}
+ if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.strokeStyle='rgb('+cor(b.v)+')';g.lineWidth=28;g.shadowColor='rgba(255,110,0,.9)';g.shadowBlur=22;g.stroke();g.shadowBlur=0;}}
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
@@ -270,7 +270,7 @@ function analisarQuadro(){
 let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null;
 function blendAngle(a,b,w){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return a+d*w}
 function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.strength<.18)return fallback;return Math.atan2(v.x,-v.y)+offset}
-function gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0),y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R};}
+const GPS_MAP_SCALE=18; /* 18 unidades do mapa por metro, para o trajeto ficar legível no celular. */\nfunction gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0)*GPS_MAP_SCALE,y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R*GPS_MAP_SCALE};}
 window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing)=>{
  if(!gpsActive)return;
  gpsAccuracy=acc;
@@ -278,7 +278,7 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing)=>{
  if(!gpsOrigin)gpsOrigin={lat,lon};
  const p=gpsToWorld(lat,lon);
  if(!gpsLast){gpsLast={...p,t:now};$('gpsInfo').textContent='GPS fixado · precisão ±'+Math.round(acc)+' m';return;}
- const dist=Math.hypot(p.x-gpsLast.x,p.y-gpsLast.y);
+ const dist=Math.hypot(p.x-gpsLast.x,p.y-gpsLast.y)/GPS_MAP_SCALE;
  const gpsCourse=hasBearing&&speed>0.8?Number(bearing):null;
  /* GPS fixa escala/posição; câmera suaviza a direção entre fixes. O curso GPS recalibra o eixo visual em movimento. */
  if(gpsCourse!==null){
