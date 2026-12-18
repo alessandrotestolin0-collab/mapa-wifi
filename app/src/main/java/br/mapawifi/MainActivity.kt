@@ -11,6 +11,12 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.Handler
+import android.os.HandlerThread
+import com.google.ar.core.ArCoreApk
+import com.google.ar.core.Session
+import com.google.ar.core.Config
+import com.google.ar.core.TrackingState
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -31,6 +37,11 @@ class MainActivity : Activity() {
     private var webView: WebView? = null
     private var locationManager: LocationManager? = null
     private var tracking = false
+    private var arSession: Session? = null
+    private var arThread: HandlerThread? = null
+    private var arHandler: Handler? = null
+    private var arInstallRequested = false
+    private var arLoop: Runnable? = null
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             val bearing = if (location.hasBearing()) location.bearing else -1f
@@ -82,8 +93,74 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); webView?.onResume() }
-    override fun onPause() { stopGps(); webView?.onPause(); super.onPause() }
-    override fun onDestroy() { stopGps(); super.onDestroy() }
+    override fun onPause() { stopGps(); stopArCore(); webView?.onPause(); super.onPause() }
+    override fun onDestroy() { stopGps(); stopArCore(); super.onDestroy() }
+
+    /** Inicia rastreamento espacial opcional. O app continua funcional sem ARCore. */
+    private fun startArCore() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notifyJs("window.onArStatus && window.onArStatus(false,'Permita o uso da câmera para rastreamento visual.')")
+            return
+        }
+        try {
+            val install = ArCoreApk.getInstance().requestInstall(this, !arInstallRequested)
+            if (install == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
+                arInstallRequested = true
+                notifyJs("window.onArStatus && window.onArStatus(false,'Conclua a instalação do Google Play Services para RA e toque em iniciar novamente.')")
+                return
+            }
+            stopArCore()
+            val session = Session(this)
+            val config = Config(session)
+            config.updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
+            session.configure(config)
+            session.resume()
+            arSession = session
+            val thread = HandlerThread("MapaWifi-ARCore").apply { start() }
+            arThread = thread
+            val handler = Handler(thread.looper)
+            arHandler = handler
+            val loop = object : Runnable {
+                override fun run() {
+                    val active = arSession ?: return
+                    try {
+                        val frame = active.update()
+                        val camera = frame.camera
+                        val pose = camera.pose
+                        val state = camera.trackingState
+                        if (state == TrackingState.TRACKING) {
+                            val t = pose.translation
+                            val js = "window.onArPose && window.onArPose(${t[0]},${t[1]},${t[2]},true)"
+                            runOnUiThread { webView?.evaluateJavascript(js, null) }
+                        } else {
+                            runOnUiThread { webView?.evaluateJavascript("window.onArPose && window.onArPose(0,0,0,false)", null) }
+                        }
+                    } catch (_: Exception) { }
+                    if (arSession != null) handler.postDelayed(this, 50L)
+                }
+            }
+            arLoop = loop
+            handler.post(loop)
+            notifyJs("window.onArStatus && window.onArStatus(true,'Rastreamento visual ARCore ativo. Caminhe devagar e mantenha a câmera apontada para o ambiente.')")
+        } catch (e: Exception) {
+            stopArCore()
+            val reason = (e.message ?: "ARCore indisponível").replace("\\", "\\\\").replace("'", "\\'")
+            notifyJs("window.onArStatus && window.onArStatus(false,'ARCore indisponível: $reason')")
+        }
+    }
+
+    private fun notifyJs(script: String) { runOnUiThread { webView?.evaluateJavascript(script, null) } }
+
+    private fun stopArCore() {
+        try { arLoop?.let { arHandler?.removeCallbacks(it) } } catch (_: Exception) { }
+        arLoop = null
+        try { arSession?.pause() } catch (_: Exception) { }
+        try { arSession?.close() } catch (_: Exception) { }
+        arSession = null
+        try { arThread?.quitSafely() } catch (_: Exception) { }
+        arThread = null
+        arHandler = null
+    }
 
     private fun startGps(): String {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return "Permita o acesso à localização precisa."
@@ -127,6 +204,8 @@ class MainActivity : Activity() {
 
     inner class Ponte {
         @JavascriptInterface fun startTracking(): String = startGps()
+        @JavascriptInterface fun startArTracking() { runOnUiThread { startArCore() } }
+        @JavascriptInterface fun stopArTracking() { runOnUiThread { stopArCore(); notifyJs("window.onArStatus && window.onArStatus(false,'Rastreamento visual encerrado.')") } }
         @JavascriptInterface fun stopTracking(): String { stopGps(); return "Rastreamento GPS encerrado." }
         /** Pede uma nova varredura de redes; o Android limita a frequência. */
         @Suppress("DEPRECATION")
