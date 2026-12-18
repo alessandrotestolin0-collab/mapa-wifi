@@ -70,7 +70,8 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas por canal. A disponibilidade de canais depende do país, aparelho e roteador.</p><div id="chart5"></div></div>
 <div class="card"><h2>Redes encontradas em 5 GHz</h2><div id="list5" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
-</section>\n<section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
+</section>
+<section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
 </main>
 <nav><button data-t="tsinal" aria-selected="true">Sinal</button><button data-t="tmapa" aria-selected="false">Mapa</button><button data-t="tcanal24" aria-selected="false">2,4 GHz</button><button data-t="tcanal5" aria-selected="false">5 GHz</button><button data-t="tres" aria-selected="false">Resumo</button></nav>
 <script>
@@ -362,5 +363,6 @@ async function buscarCanais(banda){
 }
 $('scan24').onclick=()=>buscarCanais(24);$('scan5').onclick=()=>buscarCanais(5);
 for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const band=b.dataset.band==='24'?24:5;for(const x of document.querySelectorAll('[data-band]'))x.setAttribute('aria-selected',String(x===b));for(const navb of document.querySelectorAll('nav button')){const ativo=navb.dataset.t===(band===24?'tcanal24':'tcanal5');navb.setAttribute('aria-selected',String(ativo));if(navb.dataset.t)$(navb.dataset.t).hidden=!ativo}};
-\natualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
+
+atualizar();setInterval(atualizar,1000);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
