@@ -38,8 +38,8 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Mapeie caminhando</strong><div class="mut">Não precisa desenhar a planta nem o percurso. O mapa de cobertura é formado automaticamente enquanto você caminha com o rastreamento visual ativo.</div></div></div>
-<div class="p"><b>3</b><div><strong>Meça andando</strong><div class="mut">Em Trajeto automático, aperte Iniciar e caminhe pelo ambiente. O aplicativo registra o percurso e as leituras Wi-Fi sem tocar ou arrastar no mapa. Em Ponto fixo, fique parado 5 segundos.</div></div></div>
+<div class="p"><b>2</b><div><strong>Mapeie caminhando</strong><div class="mut">Não precisa desenhar a planta nem o percurso. O percurso e as leituras são estimados pelo movimento visual da câmera enquanto você caminha. A estimativa pode acumular deriva.</div></div></div>
+<div class="p"><b>3</b><div><strong>Meça andando</strong><div class="mut">Em Trajeto automático, aperte Iniciar e caminhe devagar, mantendo a câmera apontada para a frente. O aplicativo estima o deslocamento pela imagem e associa leituras Wi-Fi, sem tocar no mapa. Evite giros bruscos. Em Ponto fixo, fique parado 5 segundos.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
 <header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
@@ -55,7 +55,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar trajeto automático + câmera</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">GPS e câmera desligados. Permita localização e câmera para iniciar.</div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
+<div class="b"><button id="gpsStart" class="pri">Iniciar percurso visual + câmera</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Câmera desligada. Permita o acesso à câmera para iniciar o percurso visual.</div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -241,7 +241,7 @@ async function iniciarCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera indisponível nesta versão do Android/WebView.');
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   cam.srcObject=cameraStream;cam.style.display='block';await cam.play();
-  camStatus.textContent='Câmera ativa · análise visual';camStatus.className='ativo';
+  camStatus.textContent='Câmera ativa · fluxo óptico';camStatus.className='ativo';
   cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraTimer=setInterval(analisarQuadro,350);
   return true;
  }catch(e){camStatus.textContent='Câmera: '+(e.message||'permissão negada');camStatus.className='erro';return false}
@@ -269,12 +269,32 @@ function analisarQuadro(){
   }
   const magnitude=Math.hypot(bx,by);cameraMotionStrength=Math.min(1,magnitude/5);
   /* O deslocamento aparente da cena é oposto ao movimento do técnico. */
-  cameraVector=magnitude>=1.2?{x:-bx/magnitude,y:by/magnitude,strength:cameraMotionStrength,t:Date.now()}:null;
+  cameraVector=magnitude>=1.2?{x:-bx/magnitude,y:by/magnitude,dx:-bx,dy:by,strength:cameraMotionStrength,t:Date.now()}:null;
   cameraMotion=magnitude<1.5?'Pouco movimento visual':(Math.abs(bx)>Math.abs(by)?(bx>0?'Cena deslocando à direita':'Cena deslocando à esquerda'):(by>0?'Cena deslocando para baixo':'Cena deslocando para cima'));
   camStatus.textContent='Câmera ativa · '+cameraMotion;
   camStatus.className='ativo';
  }
  cameraLast=gray;
+}
+
+/* Percurso visual 2D: integra o fluxo óptico da câmera (sem GPS e sem sensores inerciais).
+   É uma estimativa relativa: a escala e a deriva dependem da textura, luz e rotação da câmera. */
+let visualPos={x:mundo.w/2,y:mundo.h/2},visualLastSample=0,visualSamples=0;
+function registrarDeslocamentoVisual(){
+ if(!gpsActive||!cameraStream||!cameraVector||Date.now()-cameraVector.t>900)return;
+ const v=cameraVector,mag=Math.hypot(v.dx,v.dy);
+ if(mag<1.2||v.strength<.2)return;
+ // Converter o fluxo aparente da cena em deslocamento relativo no mapa.
+ const step=Math.min(15,mag*3.2);
+ const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+(v.dx/mag)*step));
+ const ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+(v.dy/mag)*step));
+ if(Math.hypot(nx-visualPos.x,ny-visualPos.y)<2.5)return;
+ visualPos={x:nx,y:ny};
+ const now=Date.now(),sample={x:nx,y:ny,v:atual===null?undefined:atual,t:now,source:'visual'};
+ gpsPath.push(sample);if(atual!==null)pts.push({x:nx,y:ny,v:atual,source:'visual'});
+ visualSamples++;visualLastSample=now;
+ $('gpsInfo').textContent='Percurso visual · '+visualSamples+' posições · '+(atual===null?'conecte ao Wi-Fi para colorir o mapa':atual+' dBm');
+ draw();
 }
 
 /* Trajeto automático por GPS: coordenadas geográficas convertidas em metros relativos ao primeiro ponto. */
@@ -375,11 +395,11 @@ window.onArPose=(x,y,z,tracking)=>{
 $('gpsStart').onclick=async()=>{
  escolher('trajeto');gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];pts=[];gpsLast=null;gpsOrigin=null;
  $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='0';
- $('gpsInfo').textContent='Abrindo câmera traseira…';msg('Câmera iniciando. Caminhe devagar pelo ambiente; não toque no mapa.');
+ $('gpsInfo').textContent='Abrindo câmera traseira…';msg('Câmera iniciando. O percurso será estimado pelo movimento da imagem; caminhe devagar e não toque no mapa.');
  const cameraOk=await iniciarCamera();
  if(!cameraOk){$('gpsInfo').textContent='Não foi possível abrir a câmera. Verifique a permissão de câmera do Android.';$('gpsStart').hidden=false;$('gpsStop').hidden=true;return;}
- try{const result=AndroidWifi.startTracking();gpsActive=true;$('gpsInfo').textContent='Câmera ativa. '+result+' O mapa de calor depende das leituras Wi-Fi.';}
- catch(e){$('gpsInfo').textContent='Câmera ativa, mas não foi possível iniciar a localização: '+e.message;}
+ gpsActive=true;visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSample=0;
+ $('gpsInfo').textContent='Câmera ativa · rastreamento visual 2D iniciado. Caminhe devagar e mantenha a câmera apontada para a frente. O percurso é estimado pelo deslocamento da imagem.';
 };
 $('gpsStop').onclick=()=>{
  gpsActive=false;arActive=false;
@@ -389,5 +409,5 @@ $('gpsStop').onclick=()=>{
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
 
-atualizar();setInterval(()=>{atualizar();if(!gpsActive)coletar()},1000);addEventListener('resize',()=>{draw();grafico()});
+atualizar();setInterval(()=>{atualizar();if(gpsActive)registrarDeslocamentoVisual();else coletar()},350);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
