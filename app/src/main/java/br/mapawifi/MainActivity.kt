@@ -120,7 +120,6 @@ class MainActivity : Activity(), SensorEventListener {
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
         solicitarPermissaoLocalizacao()
-        iniciarSensoresPassos()
     }
 
     private fun temPermissaoLocalizacao(): Boolean {
@@ -221,11 +220,12 @@ class MainActivity : Activity(), SensorEventListener {
     inner class Ponte {
         @JavascriptInterface
         fun location(): String {
-            val l = ultimaLocalizacao ?: return "null"
-            return JSONObject().put("lat", l.latitude).put("lon", l.longitude)
+            val l = ultimaLocalizacao
+            val dados = JSONObject().put("provider", "fused").put("steps", passos)
+                .put("heading", direcaoGraus ?: JSONObject.NULL)
+            if (l != null) dados.put("lat", l.latitude).put("lon", l.longitude)
                 .put("accuracy", l.accuracy.toDouble()).put("time", l.time)
-                .put("provider", "fused").put("steps", passos)
-                .put("heading", direcaoGraus ?: JSONObject.NULL).toString()
+            return dados.toString()
         }
 
         /** Sinal real da rede Wi-Fi conectada, informado pelo Android. */
