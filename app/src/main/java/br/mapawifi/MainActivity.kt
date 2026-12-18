@@ -232,6 +232,16 @@ class MainActivity : Activity() {
                         .put("frequency", r.frequency)
                         .put("rssi", r.level)
                         .put("ageSeconds", idade)
+                        .put("channelWidthMhz", when (r.channelWidth) {
+                            android.net.wifi.ScanResult.CHANNEL_WIDTH_20MHZ -> 20
+                            android.net.wifi.ScanResult.CHANNEL_WIDTH_40MHZ -> 40
+                            android.net.wifi.ScanResult.CHANNEL_WIDTH_80MHZ -> 80
+                            android.net.wifi.ScanResult.CHANNEL_WIDTH_160MHZ -> 160
+                            android.net.wifi.ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160
+                            else -> 0
+                        })
+                        .put("centerFreq0", r.centerFreq0)
+                        .put("centerFreq1", r.centerFreq1)
                         .put("capabilities", r.capabilities ?: ""))
                 }
             } catch (_: SecurityException) { }
