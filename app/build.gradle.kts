@@ -2,7 +2,10 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "br.mapawifi"
     compileSdk = 35
-    defaultConfig { applicationId = "br.mapawifi"; minSdk = 26; targetSdk = 34; versionCode = 48; versionName = "48.0" }
+    defaultConfig { applicationId = "br.mapawifi"; minSdk = 26; targetSdk = 34; versionCode = 49; versionName = "49.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    // ARCore opcional: aparelhos não compatíveis continuam abrindo o app.
+
+    dependencies { implementation("com.google.ar:core:1.58.0") }
 }
