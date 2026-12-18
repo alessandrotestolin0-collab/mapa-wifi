@@ -232,63 +232,88 @@ for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const ban
 
 
 
-/* Câmera: análise visual simples do deslocamento entre quadros. O GPS continua sendo a referência métrica do mapa. */
-let cameraStream=null, cameraTimer=null, cameraLast=null, cameraMotion='Aguardando movimento visual',cameraVector=null,cameraMotionStrength=0;
-const cam=$('cam'), camStatus=$('camstatus'), frame=document.createElement('canvas');frame.width=96;frame.height=72;
+/* Rastreamento visual por pontos de interesse: estima translação, rotação e expansão da cena.
+   A câmera deve apontar para a frente, incluindo chão e ambiente. Sem IMU; escala relativa sujeita a deriva. */
+let cameraStream=null,cameraTimer=null,cameraLast=null,cameraMotion='Aguardando referências visuais',cameraVector=null,cameraMotionStrength=0,cameraHeading=0;
+const cam=$('cam'),camStatus=$('camstatus'),frame=document.createElement('canvas');frame.width=128;frame.height=96;
 const frameCtx=frame.getContext('2d',{willReadFrequently:true});
+function median(a){if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]}
+function detectarPontos(gray){
+ const pts=[];
+ for(let y=5;y<91;y+=3)for(let x=5;x<123;x+=3){
+  const i=y*128+x,gx=gray[i+1]-gray[i-1],gy=gray[i+128]-gray[i-128],g1=gray[i+129]-gray[i-127],g2=gray[i+127]-gray[i-129];
+  const score=gx*gx+gy*gy+.35*(g1*g1+g2*g2);
+  if(score>900)pts.push({x,y,score});
+ }
+ pts.sort((a,b)=>b.score-a.score);
+ const picked=[];for(const p of pts){if(picked.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>7)){picked.push(p);if(picked.length>=100)break}}
+ return picked;
+}
+function acompanharPontos(prev,cur,features){
+ const matches=[];
+ for(const p of features){
+  let best=1e12,second=1e12,bx=0,by=0;
+  for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){
+   let score=0;
+   for(let py=-2;py<=2;py++)for(let px=-2;px<=2;px++){
+    const a=prev[(p.y+py)*128+p.x+px],b=cur[(p.y+dy+py)*128+p.x+dx+px];score+=Math.abs(a-b);
+   }
+   if(score<best){second=best;best=score;bx=dx;by=dy}else if(score<second)second=score;
+  }
+  if(best<1250&&best<second*.92)matches.push({x:p.x,y:p.y,dx:bx,dy:by});
+ }
+ return matches;
+}
 async function iniciarCamera(){
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera indisponível nesta versão do Android/WebView.');
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   cam.srcObject=cameraStream;cam.style.display='block';await cam.play();
-  camStatus.textContent='Câmera ativa · fluxo óptico';camStatus.className='ativo';
-  cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraTimer=setInterval(analisarQuadro,350);
-  return true;
+  camStatus.textContent='Câmera ativa · rastreamento de ambiente';camStatus.className='ativo';
+  cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;cameraTimer=setInterval(analisarQuadro,220);return true;
  }catch(e){camStatus.textContent='Câmera: '+(e.message||'permissão negada');camStatus.className='erro';return false}
 }
 function pararCamera(){
  if(cameraTimer)clearInterval(cameraTimer);cameraTimer=null;
  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cam.srcObject=null;cam.style.display='none';
- camStatus.textContent='Câmera desligada';camStatus.className='';cameraLast=null;cameraVector=null;cameraMotionStrength=0;
+ camStatus.textContent='Câmera desligada';camStatus.className='';cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;
 }
 function analisarQuadro(){
  if(!cameraStream||cam.readyState<2)return;
- frameCtx.drawImage(cam,0,0,96,72);
- const d=frameCtx.getImageData(0,0,96,72).data, gray=new Uint8Array(96*72);
+ frameCtx.drawImage(cam,0,0,128,96);
+ const d=frameCtx.getImageData(0,0,128,96).data,gray=new Uint8Array(128*96);
  for(let i=0,j=0;i<d.length;i+=4,j++)gray[j]=(d[i]*3+d[i+1]*6+d[i+2])/10;
  if(cameraLast){
-  let best=1e12,bx=0,by=0;
-  for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
-   let score=0,count=0;
-   for(let y=9;y<63;y+=4)for(let x=9;x<87;x+=4){
-    const xx=x+dx,yy=y+dy;if(xx<0||xx>=96||yy<0||yy>=72)continue;
-    score+=Math.abs(gray[y*96+x]-cameraLast[yy*96+xx]);count++;
-   }
-   score/=Math.max(1,count);
-   if(score<best){best=score;bx=dx;by=dy;}
-  }
-  const magnitude=Math.hypot(bx,by);cameraMotionStrength=Math.min(1,magnitude/5);
-  /* O deslocamento aparente da cena é oposto ao movimento do técnico. */
-  cameraVector=magnitude>=1.2?{x:-bx/magnitude,y:by/magnitude,dx:-bx,dy:by,strength:cameraMotionStrength,t:Date.now()}:null;
-  cameraMotion=magnitude<1.5?'Pouco movimento visual':(Math.abs(bx)>Math.abs(by)?(bx>0?'Cena deslocando à direita':'Cena deslocando à esquerda'):(by>0?'Cena deslocando para baixo':'Cena deslocando para cima'));
-  camStatus.textContent='Câmera ativa · '+cameraMotion;
-  camStatus.className='ativo';
+  const features=detectarPontos(cameraLast),m=acompanharPontos(cameraLast,gray,features);
+  if(m.length>=8){
+   const cx=64,cy=48;
+   const rotations=m.map(p=>((p.x-cx)*p.dy-(p.y-cy)*p.dx)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2));
+   const omega=median(rotations);
+   cameraHeading-=omega*1.15;
+   const tx=median(m.map(p=>p.dx+omega*(p.y-cy)));
+   const ty=median(m.map(p=>p.dy-omega*(p.x-cx)));
+   const expansion=median(m.map(p=>((p.x-cx)*p.dx+(p.y-cy)*p.dy)/Math.max(100,(p.x-cx)**2+(p.y-cy)**2)));
+   const localX=-tx,localForward=Math.max(-3,Math.min(3,expansion*42));
+   const mag=Math.hypot(localX,localForward),c=Math.cos(cameraHeading),s=Math.sin(cameraHeading);
+   const worldX=localX*c+localForward*s,worldY=localX*s-localForward*c;
+   cameraMotionStrength=Math.min(1,m.length/35)*Math.min(1,mag/2.5);
+   cameraVector=mag>.35?{dx:worldX,dy:worldY,strength:cameraMotionStrength,t:Date.now(),matches:m.length,rotation:omega,expansion}:null;
+   cameraMotion=m.length+' referências · '+(Math.abs(omega)>.025?'ajustando giro':Math.abs(expansion)>.012?'avanço/recuo detectado':'deslocamento lateral');
+  }else{cameraVector=null;cameraMotion='Poucas referências · mova devagar e mostre chão e paredes'}
+  camStatus.textContent='Câmera ativa · '+cameraMotion;camStatus.className='ativo';
  }
  cameraLast=gray;
 }
-
-/* Percurso visual 2D: integra o fluxo óptico da câmera (sem GPS e sem sensores inerciais).
-   É uma estimativa relativa: a escala e a deriva dependem da textura, luz e rotação da câmera. */
+/* Percurso visual relativo com compensação de rotação e avanço da cena. */
 let visualPos={x:mundo.w/2,y:mundo.h/2},visualLastSample=0,visualSamples=0;
 function registrarDeslocamentoVisual(){
- if(!gpsActive||!cameraStream||!cameraVector||Date.now()-cameraVector.t>900)return;
+ if(!gpsActive||!cameraStream||!cameraVector||Date.now()-cameraVector.t>650)return;
  const v=cameraVector,mag=Math.hypot(v.dx,v.dy);
- if(mag<1.2||v.strength<.2)return;
- // Converter o fluxo aparente da cena em deslocamento relativo no mapa.
- const step=Math.min(15,mag*3.2);
- const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+(v.dx/mag)*step));
- const ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+(v.dy/mag)*step));
- if(Math.hypot(nx-visualPos.x,ny-visualPos.y)<2.5)return;
+ if(mag<.45||v.strength<.12)return;
+ const step=Math.min(10,mag*2.0);
+ const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+v.dx/mag*step));
+ const ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+v.dy/mag*step));
+ if(Math.hypot(nx-visualPos.x,ny-visualPos.y)<1.2)return;
  visualPos={x:nx,y:ny};
  const now=Date.now(),sample={x:nx,y:ny,v:atual===null?undefined:atual,t:now,source:'visual'};
  gpsPath.push(sample);if(atual!==null)pts.push({x:nx,y:ny,v:atual,source:'visual'});
