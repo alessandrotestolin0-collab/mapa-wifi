@@ -36,8 +36,8 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Inicie o mapa e caminhe pelo ambiente</strong><div class="mut">O GPS e a localização por rede ajudam a desenhar um percurso aproximado.</div></div></div>
-<div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS posiciona o trajeto; cada cor representa o dBm real medido.</div></div></div>
+<div class="p"><b>2</b><div><strong>Inicie o mapa e caminhe pelo ambiente</strong><div class="mut">O GPS combinado pode ajudar a desenhar um percurso aproximado ao ar livre; em ambientes internos pode falhar.</div></div></div>
+<div class="p"><b>3</b><div><strong>Ande pelo cômodo</strong><div class="mut">Caminhe normalmente. O GPS é apenas apoio de posição; cada cor representa o dBm real medido.</div></div></div>
 <div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
 <button class="pri" id="ok">Entendi</button></div>
 <header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
@@ -82,7 +82,7 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
  grafico()}
 function lerGps(){try{return JSON.parse(window.AndroidWifi.location())}catch(e){return null}}
 const distancia=(a,b)=>{const R=6371000,p1=a.lat*Math.PI/180,p2=b.lat*Math.PI/180,dp=(b.lat-a.lat)*Math.PI/180,dl=(b.lon-a.lon)*Math.PI/180;return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
-let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null,gpsUltimosPassos=null,gpsUltimoHeading=0;
+let gpsTimer=null,gpsAmostras=[],gpsDist=0,gpsOrigem=null,gpsPosicao=null,gpsSuave=null,gpsTrilha=[],gpsCalibrado=null,gpsCalibrando=false,gpsCalTimer=null;
 const GPS_ESCALA=10;
 function amostrarGps(){
  const p=lerGps();let gpsAceito=false;
@@ -99,24 +99,8 @@ function amostrarGps(){
     gpsSuave.x+=(alvo.x-gpsSuave.x)*peso;gpsSuave.y+=(alvo.y-gpsSuave.y)*peso;
    }
   }
-  if(typeof p.steps!=='number')gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
+  gpsPosicao={...gpsSuave};if(gpsTrilha.length){const ult=gpsTrilha[gpsTrilha.length-1];if(Math.hypot(gpsPosicao.x-ult.x,gpsPosicao.y-ult.y)>3)gpsTrilha.push({...gpsPosicao})}else gpsTrilha.push({...gpsPosicao});
  }else if(p){$('gpsacc').textContent=Math.round(p.accuracy)+' m'}
- // Em ambientes internos, o GPS pode ficar parado ou oscilar. Quando o aparelho
- // oferece sensor de passos e bússola, usamos cada passo para mover o mapa imediatamente.
- if(p&&typeof p.steps==='number'){
-  if(Number.isFinite(p.heading))gpsUltimoHeading=p.heading;
-  if(gpsUltimosPassos===null)gpsUltimosPassos=p.steps;
-  const delta=Math.max(0,Math.min(8,p.steps-gpsUltimosPassos));gpsUltimosPassos=p.steps;
-  if(delta>0){
-   if(!gpsPosicao)gpsPosicao={x:500,y:600};
-   const rad=gpsUltimoHeading*Math.PI/180,metros=delta*0.68;
-   gpsPosicao.x+=Math.sin(rad)*metros*GPS_ESCALA;
-   gpsPosicao.y-=Math.cos(rad)*metros*GPS_ESCALA;
-   gpsTrilha.push({...gpsPosicao});
-   gpsDist+=metros;
-   $('gpsdist').textContent=gpsDist.toFixed(1)+' m';
-  }
- }
  $('gpscount').textContent=pts.length;
  $('gpsmsg').textContent=!p?'GPS indisponível. O registro de dBm continua; o desenho ficará parado até o GPS voltar.':gpsAceito?'GPS atualizado. O trajeto GPS é aproximado; a linha mostra o caminho registrado e os pontos mostram leituras reais de dBm.':'GPS impreciso neste ponto. Mantendo o último ponto do desenho, mas sem descartar a leitura Wi-Fi.';
  /* A medição Wi-Fi é independente da qualidade do GPS: não descartamos dBm real quando a posição falha. */
@@ -127,7 +111,7 @@ function amostrarGps(){
 }
 let gpsUltimaMedicao=0;
 $('gpscal').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsCalibrando=true;gpsCalibrado=null;const am=[];$('gpsmsg').textContent='Calibrando GPS: permaneça parado por cerca de 10 segundos.';$('gpscal').disabled=true;let n=0;const coleta=()=>{const p=lerGps();if(p&&p.accuracy<=35)am.push(p);n++;$('gpscount').textContent=am.length;if(n>=6){clearInterval(gpsCalTimer);gpsCalibrando=false;$('gpscal').disabled=false;if(am.length<3){$('gpsmsg').textContent='Calibração não concluída. Tente em local aberto.';return}gpsCalibrado={lat:am.reduce((a,p)=>a+p.lat,0)/am.length,lon:am.reduce((a,p)=>a+p.lon,0)/am.length};$('gpsacc').textContent=Math.round(am.reduce((a,p)=>a+p.accuracy,0)/am.length)+' m';$('gpsmsg').textContent='GPS calibrado. Toque em Iniciar mapa e comece a caminhar.';}};coleta();gpsCalTimer=setInterval(coleta,1800);};
-$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimosPassos=null;gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,500);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; cada valor de RSSI informado pelo Android será colorido.';msg('GPS ativo: caminhe pelo local para preencher o mapa de calor.');};
+$('gpsstart').onclick=()=>{if(gpsTimer||gpsCalibrando)return;gpsAmostras=[];gpsDist=0;gpsOrigem=gpsCalibrado?{...gpsCalibrado}:null;gpsPosicao=null;gpsSuave=null;gpsTrilha=[];gpsUltimaMedicao=0;amostrarGps();gpsTimer=setInterval(amostrarGps,500);$('gpsmsg').textContent='Mapeamento iniciado. Caminhe pelo ambiente; o GPS combinado posiciona o trajeto quando houver localização disponível, e cada leitura de RSSI é registrada.';msg('GPS ativo como apoio. Em ambientes internos, a posição pode ficar imprecisa; a câmera ao vivo serve como referência visual, não como rastreamento automático.');};
 $('gpsstop').onclick=()=>{if(gpsTimer)clearInterval(gpsTimer);gpsTimer=null;if(gpsCalTimer)clearInterval(gpsCalTimer);gpsCalTimer=null;gpsCalibrando=false;$('gpscal').disabled=false;if(gpsAmostras.length)$('gpsmsg').textContent='Mapeamento encerrado: '+gpsAmostras.length+' leituras GPS e '+pts.length+' pontos de sinal. Percurso aproximado '+gpsDist.toFixed(1)+' m.';draw()};
 let vis={k:1,x:0,y:0},editando=null,dedo=null,relogio=null,traco=0;
 function cor(v){
@@ -218,7 +202,7 @@ function soltar(){if(!relogio)return;clearInterval(relogio);relogio=null;dedo=nu
 for(const n of['Sala','Cozinha','Quarto','Suíte','Banheiro','Garagem','Escritório','Varanda']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const iguais=comodos.filter(q=>q!==editando&&q.n.startsWith(n)).length;$('nome').value=iguais?n+' '+(iguais+1):n};$('sug').append(b)}
 // Mapa automático: não permite marcações por toque nem posição manual do roteador.
 $('c').style.touchAction='pan-y';
-$('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque novamente em Limpar mapa para apagar as medições.')}apagar=0;if(gpsTimer){clearInterval(gpsTimer);gpsTimer=null}pts=[];comodos=[];gpsAmostras=[];gpsTrilha=[];gpsPosicao=null;gpsSuave=null;gpsOrigem=null;gpsCalibrado=null;gpsUltimosPassos=null;gpsDist=0;draw();msg('Mapa limpo. Calibre o GPS antes de iniciar outro percurso.')};
+$('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque novamente em Limpar mapa para apagar as medições.')}apagar=0;if(gpsTimer){clearInterval(gpsTimer);gpsTimer=null}pts=[];comodos=[];gpsAmostras=[];gpsTrilha=[];gpsPosicao=null;gpsSuave=null;gpsOrigem=null;gpsCalibrado=null;gpsDist=0;draw();msg('Mapa limpo. Calibre o GPS antes de iniciar outro percurso.')};
 function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const lista=comodos.length?`<div class="card"><h2>Sinal por cômodo (melhor a pior)</h2><table style="width:100%;border-collapse:collapse">${comodos.map(q=>{const v=sinalDe(q),f=v===null?null:faixa(v);return `<tr><td>${esc(q.n)}</td><td style="color:${f?f[1]:'#8fa0bc'};font-weight:700">${f?f[2]:'Sem medição'}</td><td style="text-align:right">${f?faixaDe(pts.filter(p=>dentro(p,q)).map(p=>p.v)):''}</td></tr>`}).join('')}</table></div>`:'';
  if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Vá na aba Mapa, desenhe um cômodo e toque em Salvar e andar.</p></div>';return}
@@ -239,7 +223,7 @@ async function iniciarCamera(){
   fluxoCamera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   $('cam').srcObject=fluxoCamera;$('cam').style.display='block';
   $('camera').textContent='Desligar câmera';
-  msg('Câmera ao vivo ligada. O traçado e as cores RSSI aparecem sobre a imagem.');
+  msg('Câmera ao vivo ligada como referência visual. O posicionamento continua vindo do GPS; rastreamento por imagem ainda não está implementado.');
  }catch(e){
   msg('Não foi possível abrir a câmera: '+(e.message||'verifique a permissão do aparelho.'));
  }
