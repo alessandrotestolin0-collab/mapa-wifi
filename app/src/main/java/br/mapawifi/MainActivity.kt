@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -19,11 +23,22 @@ import android.webkit.WebView
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Sem GPS, câmera ou sensores de movimento: só lê o Wi-Fi e recebe a posição por toque. */
+/** Protótipo de trajeto automático por GPS; não utiliza sensores inerciais. */
 class MainActivity : Activity() {
     private var retorno: ValueCallback<Array<Uri>>? = null
     private var daCamera: Uri? = null
     private var webView: WebView? = null
+    private var locationManager: LocationManager? = null
+    private var tracking = false
+    private val gpsListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},${if (location.hasSpeed()) location.speed else 0f});"
+            runOnUiThread { webView?.evaluateJavascript(js, null) }
+        }
+        @Deprecated("Deprecated in Android") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) { runOnUiThread { webView?.evaluateJavascript("window.onGpsStatus && window.onGpsStatus('GPS indisponível')", null) } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,7 +69,20 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); webView?.onResume() }
-    override fun onPause() { webView?.onPause(); super.onPause() }
+    override fun onPause() { stopGps(); webView?.onPause(); super.onPause() }
+    override fun onDestroy() { stopGps(); super.onDestroy() }
+
+    private fun startGps(): String {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return "Permita o acesso à localização precisa."
+        return try {
+            locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            if (!locationManager!!.isProviderEnabled(LocationManager.GPS_PROVIDER)) return "Ative a localização/GPS do celular."
+            locationManager!!.requestLocationUpdates(LocationManager.GPS_PROVIDER, 700L, 0.7f, gpsListener, Looper.getMainLooper())
+            tracking = true
+            "Rastreamento GPS iniciado. Caminhe normalmente; a precisão aparece no mapa."
+        } catch (e: Exception) { "Não foi possível iniciar o GPS: ${e.message ?: "erro desconhecido"}" }
+    }
+    private fun stopGps() { try { if (tracking) locationManager?.removeUpdates(gpsListener) } catch (_: Exception) {}; tracking = false }
 
     /** Oferece a câmera do próprio Android (para fotografar a planta) e a galeria. */
     private fun escolherFoto() {
@@ -85,6 +113,8 @@ class MainActivity : Activity() {
     }
 
     inner class Ponte {
+        @JavascriptInterface fun startTracking(): String = startGps()
+        @JavascriptInterface fun stopTracking(): String { stopGps(); return "Rastreamento GPS encerrado." }
         /** Pede uma nova varredura de redes; o Android limita a frequência. */
         @Suppress("DEPRECATION")
         @JavascriptInterface
