@@ -125,7 +125,7 @@ function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
  for(const p of pts){bola(p,7,'#fff');bola(p,5,'rgb('+cor(p.v)+')')}
- if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.strokeStyle='rgb('+cor(b.v)+')';g.lineWidth=28;g.shadowColor='rgba(255,110,0,.9)';g.shadowBlur=22;g.stroke();g.shadowBlur=0;}}
+ if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';g.lineWidth=28;g.shadowColor='rgba(255,110,0,.9)';g.shadowBlur=22;for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i],prev=gpsPath[Math.max(0,i-2)],next=gpsPath[Math.min(gpsPath.length-1,i+1)];g.beginPath();g.moveTo(X(a.x),Y(a.y));g.quadraticCurveTo(X((a.x+b.x)/2),Y((a.y+b.y)/2),X(b.x),Y(b.y));g.strokeStyle='rgb('+cor(b.v)+')';g.stroke();}g.shadowBlur=0;}
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
@@ -267,7 +267,7 @@ function analisarQuadro(){
 }
 
 /* Trajeto automático por GPS: coordenadas geográficas convertidas em metros relativos ao primeiro ponto. */
-let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null,gpsFiltered=null,gpsLastElapsed=0,gpsLastFixAt=0;
+let gpsOrigin=null,gpsLast=null,gpsActive=false,gpsPath=[],gpsAccuracy=null,gpsHeadingOffset=null,gpsHeadingSmooth=null,gpsFiltered=null,gpsLastElapsed=0,gpsLastFixAt=0,gpsRawWindow=[];
 function blendAngle(a,b,w){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return a+d*w}
 function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.strength<.18)return fallback;return Math.atan2(v.x,-v.y)+offset}
 const GPS_MAP_SCALE=18; /* 18 unidades do mapa por metro, para o trajeto ficar legível no celular. */
@@ -283,13 +283,18 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  const elapsed=Number(elapsedNanos)||0;
  const dt=gpsLastElapsed&&elapsed>gpsLastElapsed?(elapsed-gpsLastElapsed)/1e9:(gpsLastFixAt?(now-gpsLastFixAt)/1000:0.7);
  const measuredSpeed=Math.max(0,Number(speed)||0);
- if(!gpsFiltered){gpsFiltered={x:raw.x,y:raw.y};gpsLast={...gpsFiltered,t:now};gpsLastElapsed=elapsed;gpsLastFixAt=now;$('gpsInfo').textContent='GPS fixado · precisão ±'+acc.toFixed(1)+' m · aguardando deslocamento';return;}
- const rawDist=Math.hypot(raw.x-gpsFiltered.x,raw.y-gpsFiltered.y)/GPS_MAP_SCALE;
- const maxJump=Math.max(18,measuredSpeed*Math.max(dt,.5)*3+acc*2.5);
+ if(!gpsFiltered){gpsFiltered={x:raw.x,y:raw.y};gpsRawWindow=[raw];gpsLast={...gpsFiltered,t:now};gpsLastElapsed=elapsed;gpsLastFixAt=now;$('gpsInfo').textContent='GPS fixado · precisão ±'+acc.toFixed(1)+' m · estabilizando trajeto';return;}
+ /* Janela mediana elimina picos laterais antes da filtragem temporal. */
+ gpsRawWindow.push(raw);if(gpsRawWindow.length>5)gpsRawWindow.shift();
+ const med=(key)=>{const a=gpsRawWindow.map(p=>p[key]).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+ const robust={x:med('x'),y:med('y')};
+ const rawDist=Math.hypot(robust.x-gpsFiltered.x,robust.y-gpsFiltered.y)/GPS_MAP_SCALE;
+ const maxJump=Math.max(12,measuredSpeed*Math.max(dt,.5)*2.2+acc*1.8);
  if(rawDist>maxJump){$('gpsInfo').textContent='Salto de GPS ignorado ('+rawDist.toFixed(1)+' m). Precisão ±'+acc.toFixed(1)+' m';return;}
- const minMove=Math.max(1.0,Math.min(2.4,acc*.48));
- const alpha=acc>8?.24:acc>4?.38:.58;
- const candidate={x:gpsFiltered.x+(raw.x-gpsFiltered.x)*alpha,y:gpsFiltered.y+(raw.y-gpsFiltered.y)*alpha};
+ const minMove=Math.max(1.4,Math.min(2.8,acc*.55));
+ /* Filtro mais forte: reduz o zigue-zague causado pelo erro lateral do GPS. */
+ const alpha=acc>8?.12:acc>4?.18:.24;
+ const candidate={x:gpsFiltered.x+(robust.x-gpsFiltered.x)*alpha,y:gpsFiltered.y+(robust.y-gpsFiltered.y)*alpha};
  const dist=Math.hypot(candidate.x-gpsFiltered.x,candidate.y-gpsFiltered.y)/GPS_MAP_SCALE;
  const gpsCourse=hasBearing&&measuredSpeed>0.8&&Number(bearing)>=0?Number(bearing):null;
  if(gpsCourse!==null){
@@ -303,7 +308,7 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
   gpsHeadingSmooth=gpsHeadingSmooth===null?fused:blendAngle(gpsHeadingSmooth,fused,.28);
  }
  if(dist<minMove&&measuredSpeed<1.0){gpsLastElapsed=elapsed;gpsLastFixAt=now;$('gpsInfo').textContent='Estabilizando posição · ±'+acc.toFixed(1)+' m';return;}
- if(gpsLast&&now-gpsLast.t<550)return;
+ if(gpsLast&&now-gpsLast.t<850)return;
  gpsFiltered=candidate;
  const v=atual;
  if(v!==null){const sample={x:candidate.x,y:candidate.y,v,t:now,accuracy:acc,speed:measuredSpeed};gpsPath.push(sample);pts.push({x:candidate.x,y:candidate.y,v});}
@@ -314,7 +319,7 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 $('gpsStart').onclick=()=>{
  if(atual===null){msg('Conecte o celular à rede Wi-Fi que será medida antes de iniciar.');return;}
- gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsActive=true;
+ gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsActive=true;
  const result=AndroidWifi.startTracking();
  $('gpsInfo').textContent=result;
  $('gpsStart').hidden=true;$('gpsStop').hidden=false;
