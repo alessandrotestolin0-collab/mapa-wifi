@@ -150,38 +150,26 @@ function draw(){
   g.lineWidth=1/k;g.strokeStyle='#fff';g.stroke();
  }
  g.restore();
- // Halo de cobertura: mesma cor do RSSI, com transparência e bordas suaves.
- // O brilho representa a área visual ao redor da amostra, não medições adicionais.
- for(const p of pts){
-  const x=X(p.x),y=Y(p.y),c=cor(p.v);
-  const halo=g.createRadialGradient(x,y,2,x,y,30);
-  halo.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},0.34)`);
-  halo.addColorStop(0.42,`rgba(${c[0]},${c[1]},${c[2]},0.19)`);
-  halo.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
-  g.beginPath();g.arc(x,y,30,0,Math.PI*2);g.fillStyle=halo;g.fill();
- }
- // Liga cada leitura Wi-Fi à seguinte com a cor real de cada extremidade.
- // O degradê é apenas visual entre duas amostras; não cria novos valores de dBm.
+ // Trajeto contínuo: oculta os marcadores individuais e usa somente uma linha colorida.
+ // Cada segmento recebe degradê entre os dBm medidos nas duas extremidades.
  if(pts.length>1){
   for(let i=1;i<pts.length;i++){
-   const p0=pts[i-1],p1=pts[i],c0=cor(p0.v),c1=cor(p1.v);
-   const grad=g.createLinearGradient(X(p0.x),Y(p0.y),X(p1.x),Y(p1.y));
-   grad.addColorStop(0,`rgb(${c0.join(',')})`);grad.addColorStop(1,`rgb(${c1.join(',')})`);
-   g.beginPath();g.moveTo(X(p0.x),Y(p0.y));g.lineTo(X(p1.x),Y(p1.y));
-   g.lineCap='round';g.lineJoin='round';g.strokeStyle='#07101b';g.lineWidth=12;g.stroke();
-   g.strokeStyle=grad;g.lineWidth=8;g.stroke();
+   const p0=pts[i-1],p1=pts[i],x0=X(p0.x),y0=Y(p0.y),x1=X(p1.x),y1=Y(p1.y);
+   const c0=cor(p0.v),c1=cor(p1.v);
+   const grad=g.createLinearGradient(x0,y0,x1,y1);
+   grad.addColorStop(0,`rgb(${c0.join(',')})`);
+   grad.addColorStop(1,`rgb(${c1.join(',')})`);
+   // brilho discreto da própria linha para evidenciar a área percorrida, sem círculos.
+   g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);
+   g.lineCap='round';g.lineJoin='round';g.strokeStyle=grad;g.lineWidth=16;g.globalAlpha=.20;g.stroke();
+   g.globalAlpha=1;g.strokeStyle='#07101b';g.lineWidth=13;g.stroke();
+   g.strokeStyle=grad;g.lineWidth=9;g.stroke();
   }
+ }else if(pts.length===1){
+  const p=pts[0],c=cor(p.v);g.beginPath();g.moveTo(X(p.x)-5,Y(p.y));g.lineTo(X(p.x)+5,Y(p.y));
+  g.strokeStyle=`rgb(${c.join(',')})`;g.lineWidth=9;g.lineCap='round';g.stroke();
  }
- // Marcadores maiores e bem definidos, coloridos pelo RSSI medido em cada ponto.
- for(const p of pts){
-  g.beginPath();g.arc(X(p.x),Y(p.y),7,0,Math.PI*2);
-  g.fillStyle=`rgb(${cor(p.v).join(',')})`;g.fill();
-  g.lineWidth=2.2;g.strokeStyle='#fff';g.stroke();
- }
- if(gpsPosicao){
-  g.beginPath();g.arc(X(gpsPosicao.x),Y(gpsPosicao.y),9,0,Math.PI*2);g.fillStyle='#2f7cf6';g.fill();
-  g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
- }
+ // A posição atual também não recebe marcador circular: o mapa fica limpo, só com o traçado.
  for(const q of comodos){
   g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);
   if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),cy=Y(q.y)+16;
