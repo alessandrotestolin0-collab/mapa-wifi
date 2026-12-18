@@ -45,6 +45,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
 <main>
 <section class="tela" id="tsinal">
+<div class="card" id="speedtest" style="text-align:center;padding:18px;background:linear-gradient(145deg,#21151b,#171319);border:1px solid #55303a"><div class="marca" style="font-size:20px"><b>SIM</b> <i>Digital</i></div><div style="font-size:18px;font-weight:800;margin:8px 0 4px">TESTE DE VELOCIDADE</div><p class="mut" style="margin:0 0 14px">Meça o desempenho da sua conexão com download, upload e ping.</p><div style="display:flex;justify-content:center;gap:18px;margin:10px 0 16px;color:#ff9a45;font-size:12px;font-weight:700"><span>↓ DOWNLOAD</span><span>↑ UPLOAD</span><span>◷ PING</span></div><button id="startSpeedTest" class="pri" style="width:100%;padding:16px;font-size:17px">INICIAR TESTE</button><p class="mut" style="font-size:11px;margin:10px 0 0">Medição realizada pelo Minha Conexão.</p></div>
 <div class="card" id="medidor"><svg viewBox="0 0 220 130"><path d="M20 115A90 90 0 0 1 200 115" fill="none" stroke="#22304b" stroke-width="18" stroke-linecap="round"/><path id="arco" d="M20 115A90 90 0 0 1 200 115" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><text id="pc" x="110" y="96" text-anchor="middle" fill="#eef2f8" font-size="44" font-weight="800">--</text><text id="v" x="110" y="120" text-anchor="middle" fill="#8fa0bc" font-size="14"></text></svg><div id="q"></div><p id="expl"></p></div>
 <div class="tres"><div><b id="banda">--</b><span class="mut">Frequência</span></div><div><b id="vel">--</b><span class="mut">Mbps (link)</span></div><div><b id="media">--</b><span class="mut">Média 1 min</span></div></div>
 <div class="card"><h2>Sinal no último minuto (dBm real)</h2><canvas id="hist"></canvas></div>
@@ -76,6 +77,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <nav><button data-t="tsinal" aria-selected="true">Sinal</button><button data-t="tmapa" aria-selected="false">Mapa</button><button data-t="tcanal24" aria-selected="false">2,4 GHz</button><button data-t="tcanal5" aria-selected="false">5 GHz</button><button data-t="tres" aria-selected="false">Resumo</button></nav>
 <script>
 const $=id=>document.getElementById(id);
+$('startSpeedTest').onclick=()=>{try{AndroidWifi.openSpeedTest()}catch(e){msg('Não foi possível abrir o teste de velocidade.')}};
 const F=[[-60,'#16a34a','Excelente','Sinal excelente.'],[-67,'#a3c943','Bom','Sinal bom.'],[-72,'#eab308','Regular','Sinal razoável.'],[-80,'#f97316','Fraco','Sinal fraco.'],[-999,'#dc2626','Muito ruim','Sinal muito fraco ou instável.']];
 const faixa=v=>F.find(f=>v>=f[0]),pct=v=>Math.max(0,Math.min(100,Math.round((v+90)*100/50)));
 let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='comodo',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
