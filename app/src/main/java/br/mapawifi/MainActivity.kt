@@ -12,10 +12,6 @@ import android.location.Location
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -29,16 +25,13 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import org.json.JSONObject
 
-class MainActivity : Activity(), SensorEventListener {
+class MainActivity : Activity() {
     private var retorno: ValueCallback<Array<Uri>>? = null
     private var daCamera: Uri? = null
     private val fused by lazy { LocationServices.getFusedLocationProviderClient(this) }
     @Volatile private var ultimaLocalizacao: Location? = null
     private var atualizacoesAtivas = false
     private var pedidoCameraWeb: PermissionRequest? = null
-    private val sensorManager by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager }
-    @Volatile private var passos: Long = 0
-    @Volatile private var direcaoGraus: Float? = null
 
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -53,34 +46,6 @@ class MainActivity : Activity(), SensorEventListener {
         }
     }
 
-
-    override fun onSensorChanged(event: SensorEvent) {
-        when (event.sensor.type) {
-            Sensor.TYPE_STEP_DETECTOR -> passos += event.values.size.toLong().coerceAtLeast(1L)
-            Sensor.TYPE_ROTATION_VECTOR -> {
-                val matriz = FloatArray(9)
-                val orientacao = FloatArray(3)
-                SensorManager.getRotationMatrixFromVector(matriz, event.values)
-                SensorManager.getOrientation(matriz, orientacao)
-                direcaoGraus = ((Math.toDegrees(orientacao[0].toDouble()) + 360.0) % 360.0).toFloat()
-            }
-        }
-    }
-
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-
-    private fun iniciarSensoresPassos() {
-        sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
-        }
-        sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
-        }
-    }
-
-    private fun pararSensoresPassos() {
-        sensorManager.unregisterListener(this)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -178,11 +143,9 @@ class MainActivity : Activity(), SensorEventListener {
     override fun onResume() {
         super.onResume()
         if (temPermissaoLocalizacao()) iniciarLocalizacaoCombinada()
-        iniciarSensoresPassos()
     }
 
     override fun onPause() {
-        pararSensoresPassos()
         pararLocalizacaoCombinada()
         super.onPause()
     }
@@ -221,8 +184,7 @@ class MainActivity : Activity(), SensorEventListener {
         @JavascriptInterface
         fun location(): String {
             val l = ultimaLocalizacao
-            val dados = JSONObject().put("provider", "fused").put("steps", passos)
-                .put("heading", direcaoGraus ?: JSONObject.NULL)
+            val dados = JSONObject().put("provider", "fused")
             if (l != null) dados.put("lat", l.latitude).put("lon", l.longitude)
                 .put("accuracy", l.accuracy.toDouble()).put("time", l.time)
             return dados.toString()
