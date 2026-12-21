@@ -457,19 +457,16 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading)=>{
   if(sensorHeadingStart===null)sensorHeadingStart=yaw;
   let delta=yaw-sensorHeadingStart;while(delta>Math.PI)delta-=2*Math.PI;while(delta< -Math.PI)delta+=2*Math.PI;
   sensorHeading=delta;
-  $('camstatus').textContent='Sensores ativos · direção '+Math.round((yaw*180/Math.PI+360)%360)+'°';
-  $('camstatus').className='ativo';
+  $('camstatus').textContent='Orientação ativa · '+Math.round((yaw*180/Math.PI+360)%360)+'°';$('camstatus').className='ativo';
  }
  if(stepEvent===1){
-  const now=Date.now();if(now-sensorLastStepAt<220)return;sensorLastStepAt=now;
-  sensorStepCount++;
-  if(sensorHeadingStart===null){$('gpsInfo').textContent='Aguardando orientação do celular…';return;}
+  const now=Date.now();if(now-sensorLastStepAt<220)return;sensorLastStepAt=now;sensorStepCount++;
+  if(sensorHeadingStart===null){$('gpsInfo').textContent='Passo detectado; aguardando orientação. Câmera permanece como alternativa.';return;}
   const stride=5.2,dx=Math.sin(sensorHeading)*stride,dy=-Math.cos(sensorHeading)*stride;
   const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+dx)),ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+dy));
   visualPos={x:nx,y:ny};const v=atual,sample={x:nx,y:ny,v:v===null?undefined:v,t:now,source:'sensor'};
   gpsPath.push(sample);if(v!==null)pts.push({x:nx,y:ny,v,source:'sensor'});
-  visualSamples++;$('gpsInfo').textContent='Sensores do celular · '+sensorStepCount+' passos · '+(v===null?'sem leitura Wi-Fi':v+' dBm')+' · direção '+Math.round((sensorHeading*180/Math.PI+360)%360)+'°';
-  draw();
+  visualSamples++;$('gpsInfo').textContent='Sensores ativos · '+sensorStepCount+' passos · '+visualSamples+' posições · '+(v===null?'sem leitura Wi-Fi':v+' dBm')+' · direção relativa '+Math.round((sensorHeading*180/Math.PI+360)%360)+'°';draw();
  }
 };
 
@@ -506,10 +503,13 @@ $('gpsStart').onclick=async()=>{
  $('gpsInfo').textContent='Abrindo câmera traseira…';msg('Câmera iniciando. O percurso será estimado pelo movimento da imagem; caminhe devagar e não toque no mapa.');
  const cameraOk=await iniciarCamera();
  if(!cameraOk){$('gpsInfo').textContent='Não foi possível abrir a câmera. Verifique a permissão de câmera do Android.';$('gpsStart').hidden=false;$('gpsStop').hidden=true;return;}
- gpsActive=true;visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSample=0;sensorStepsActive=true;sensorHeadingStart=null;sensorHeading=0;sensorStepCount=0;sensorLastStepAt=0;
+ gpsActive=true;visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSample=0;visualLastSeq=0;cameraFrameSeq=0;sensorStepsActive=false;sensorHeadingStart=null;sensorHeading=0;sensorStepCount=0;sensorLastStepAt=0;
  let sensorInfo='Sensores não disponíveis.';try{sensorInfo=AndroidWifi.startMotionTracking()}catch(e){}
- $('gpsInfo').textContent=sensorInfo+' Caminhe normalmente e vire o celular junto com o corpo. Cada passo será posicionado pela orientação do aparelho.';
- $('camstatus').textContent='Aguardando orientação e passos';$('camstatus').className='ativo';
+ /* Só suspende o rastreamento visual quando o Android confirmou orientação E detector de passos. */
+ const temOrientacao=/heading=1/.test(sensorInfo),temPassos=/steps=1/.test(sensorInfo);
+ sensorStepsActive=temOrientacao&&temPassos;
+ $('gpsInfo').textContent=sensorInfo+' '+(sensorStepsActive?'Passos e orientação ativos; câmera como apoio.':'Sensores incompletos: usando rastreamento visual da câmera como alternativa.')+' Caminhe devagar e vire o celular junto com o corpo.';
+ $('camstatus').textContent=sensorStepsActive?'Sensores + câmera ativos':'Rastreamento visual ativo';$('camstatus').className='ativo';
 };
 $('gpsStop').onclick=()=>{
  gpsActive=false;arActive=false;sensorStepsActive=false;
