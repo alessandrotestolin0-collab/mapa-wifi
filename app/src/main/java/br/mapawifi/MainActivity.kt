@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -37,6 +41,8 @@ class MainActivity : Activity() {
     private var webView: WebView? = null
     private var locationManager: LocationManager? = null
     private var tracking = false
+    private var sensorManager: SensorManager? = null
+    private var motionListener: SensorEventListener? = null
     private var arSession: Session? = null
     private var arThread: HandlerThread? = null
     private var arHandler: Handler? = null
@@ -86,14 +92,15 @@ class MainActivity : Activity() {
         }
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         // O Android exige a permissão de localização para informar o nome da rede e listar redes próximas.
         // O app não usa o GPS para posicionar nada.
         requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA), 1)
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.ACTIVITY_RECOGNITION), 1)
     }
 
     override fun onResume() { super.onResume(); webView?.onResume() }
-    override fun onPause() { stopGps(); stopArCore(); webView?.onPause(); super.onPause() }
+    override fun onPause() { stopGps(); stopMotionSensors(); stopArCore(); webView?.onPause(); super.onPause() }
     override fun onDestroy() { stopGps(); stopArCore(); super.onDestroy() }
 
     /** Inicia rastreamento espacial opcional. O app continua funcional sem ARCore. */
@@ -147,6 +154,51 @@ class MainActivity : Activity() {
             val reason = (e.message ?: "ARCore indisponível").replace("\\", "\\\\").replace("'", "\\'")
             notifyJs("window.onArStatus && window.onArStatus(false,'ARCore indisponível: $reason')")
         }
+    }
+
+
+    private fun startMotionSensors(): String {
+        val manager = sensorManager ?: (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+        sensorManager = manager
+        val rotation = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val step = manager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+        val counter = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+        if (rotation == null) return "Este celular não disponibiliza sensor de orientação."
+        stopMotionSensors()
+        var lastCount = -1f
+        val listener = object : SensorEventListener {
+            private val matrix = FloatArray(9)
+            private val orientation = FloatArray(3)
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+                    SensorManager.getRotationMatrixFromVector(matrix, event.values)
+                    SensorManager.getOrientation(matrix, orientation)
+                    val yaw = orientation[0].toDouble()
+                    notifyJs("window.onMotionSensor && window.onMotionSensor($yaw,0,true)")
+                } else if (event.sensor.type == Sensor.TYPE_STEP_DETECTOR) {
+                    notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false)")
+                } else if (event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
+                    val count = event.values[0]
+                    if (lastCount >= 0f && count > lastCount) {
+                        val delta = (count - lastCount).toInt().coerceAtMost(5)
+                        repeat(delta) { notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false)") }
+                    }
+                    lastCount = count
+                }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        motionListener = listener
+        manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)
+        if (step != null) manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL)
+        else if (counter != null) manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL)
+        val stepInfo = if (step != null) "detector de passos" else if (counter != null) "contador de passos" else "sem sensor de passos"
+        return "Orientação ativa + $stepInfo."
+    }
+
+    private fun stopMotionSensors() {
+        try { motionListener?.let { sensorManager?.unregisterListener(it) } } catch (_: Exception) { }
+        motionListener = null
     }
 
     private fun notifyJs(script: String) { runOnUiThread { webView?.evaluateJavascript(script, null) } }
@@ -205,6 +257,8 @@ class MainActivity : Activity() {
     inner class Ponte {
         @JavascriptInterface fun openSpeedTest() { runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.minhaconexao.com.br/"))) } catch (_: Exception) { } } }
         @JavascriptInterface fun startTracking(): String = startGps()
+        @JavascriptInterface fun startMotionTracking(): String = startMotionSensors()
+        @JavascriptInterface fun stopMotionTracking(): String { stopMotionSensors(); return "Sensores encerrados." }
         @JavascriptInterface fun startArTracking() { runOnUiThread { startArCore() } }
         @JavascriptInterface fun stopArTracking() { runOnUiThread { stopArCore(); notifyJs("window.onArStatus && window.onArStatus(false,'Rastreamento visual encerrado.')") } }
         @JavascriptInterface fun stopTracking(): String { stopGps(); return "Rastreamento GPS encerrado." }
