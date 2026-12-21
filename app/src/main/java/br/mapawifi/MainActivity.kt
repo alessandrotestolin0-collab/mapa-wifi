@@ -163,7 +163,7 @@ class MainActivity : Activity() {
         val rotation = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         val step = manager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
         val counter = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-        if (rotation == null) return "Este celular não disponibiliza sensor de orientação."
+        val recognitionGranted = Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         stopMotionSensors()
         var lastCount = -1f
         val listener = object : SensorEventListener {
@@ -188,12 +188,11 @@ class MainActivity : Activity() {
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
-        motionListener = listener
-        manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)
-        if (step != null) manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL)
-        else if (counter != null) manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL)
-        val stepInfo = if (step != null) "detector de passos" else if (counter != null) "contador de passos" else "sem sensor de passos"
-        return "Orientação ativa + $stepInfo."
+        val headingReady = rotation != null && manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)
+        val stepsReady = if (!recognitionGranted) false else if (step != null) manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL) else if (counter != null) manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL) else false
+        if (headingReady || stepsReady) motionListener = listener
+        val stepInfo = if (!recognitionGranted) "permissão de atividade física não concedida" else if (step != null) "detector de passos" else if (counter != null) "contador de passos" else "sem sensor de passos"
+        return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. $stepInfo. Câmera visual será usada como alternativa quando necessário."
     }
 
     private fun stopMotionSensors() {
