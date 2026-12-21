@@ -236,6 +236,7 @@ for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const ban
    A câmera deve apontar para a frente, incluindo chão e ambiente. Sem IMU; escala relativa sujeita a deriva. */
 let cameraStream=null,cameraTimer=null,cameraLast=null,cameraMotion='Aguardando referências visuais',cameraVector=null,cameraMotionStrength=0,cameraHeading=0;
 let cameraFrameSeq=0;
+let sensorStepsActive=false,sensorHeadingStart=null,sensorHeading=0,sensorStepCount=0,sensorLastStepAt=0;
 const cam=$('cam'),camStatus=$('camstatus'),frame=document.createElement('canvas');frame.width=128;frame.height=96;
 const frameCtx=frame.getContext('2d',{willReadFrequently:true});
 function median(a){if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]}
@@ -339,6 +340,7 @@ function analisarQuadro(){
    criar um amontoado de pontos quando o loop de leitura roda mais rápido que a câmera. */
 let visualPos={x:mundo.w/2,y:mundo.h/2},visualLastSample=0,visualSamples=0,visualLastSeq=0,visualTravel=0;
 function registrarDeslocamentoVisual(){
+ if(sensorStepsActive)return;
  if(!gpsActive||!cameraStream||!cameraVector||Date.now()-cameraVector.t>500)return;
  const v=cameraVector;if(v.seq===visualLastSeq)return;visualLastSeq=v.seq;
  const mag=Math.hypot(v.dx,v.dy);
@@ -425,6 +427,29 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  $('gpsInfo').textContent='GPS ±'+acc.toFixed(1)+' m · '+(cameraStream?(cameraVector?'câmera + GPS':'câmera ativa'):'GPS filtrado')+' · '+gpsPath.length+' amostras'+(speedAccuracy>=0?' · vel. ±'+speedAccuracy.toFixed(1)+' m/s':'');
  draw();
 };
+
+window.onMotionSensor=(yaw,stepEvent,hasHeading)=>{
+ if(!gpsActive)return;
+ if(hasHeading&&Number.isFinite(yaw)){
+  if(sensorHeadingStart===null)sensorHeadingStart=yaw;
+  let delta=yaw-sensorHeadingStart;while(delta>Math.PI)delta-=2*Math.PI;while(delta< -Math.PI)delta+=2*Math.PI;
+  sensorHeading=delta;
+  $('camstatus').textContent='Sensores ativos · direção '+Math.round((yaw*180/Math.PI+360)%360)+'°';
+  $('camstatus').className='ativo';
+ }
+ if(stepEvent===1){
+  const now=Date.now();if(now-sensorLastStepAt<220)return;sensorLastStepAt=now;
+  sensorStepCount++;
+  if(sensorHeadingStart===null){$('gpsInfo').textContent='Aguardando orientação do celular…';return;}
+  const stride=5.2,dx=Math.sin(sensorHeading)*stride,dy=-Math.cos(sensorHeading)*stride;
+  const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+dx)),ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+dy));
+  visualPos={x:nx,y:ny};const v=atual,sample={x:nx,y:ny,v:v===null?undefined:v,t:now,source:'sensor'};
+  gpsPath.push(sample);if(v!==null)pts.push({x:nx,y:ny,v,source:'sensor'});
+  visualSamples++;$('gpsInfo').textContent='Sensores do celular · '+sensorStepCount+' passos · '+(v===null?'sem leitura Wi-Fi':v+' dBm')+' · direção '+Math.round((sensorHeading*180/Math.PI+360)%360)+'°';
+  draw();
+ }
+};
+
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 window.onArStatus=(ok,status)=>{
  $('gpsInfo').textContent=status;
@@ -458,13 +483,15 @@ $('gpsStart').onclick=async()=>{
  $('gpsInfo').textContent='Abrindo câmera traseira…';msg('Câmera iniciando. O percurso será estimado pelo movimento da imagem; caminhe devagar e não toque no mapa.');
  const cameraOk=await iniciarCamera();
  if(!cameraOk){$('gpsInfo').textContent='Não foi possível abrir a câmera. Verifique a permissão de câmera do Android.';$('gpsStart').hidden=false;$('gpsStop').hidden=true;return;}
- gpsActive=true;visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSample=0;
- $('gpsInfo').textContent='Câmera ativa · rastreamento visual 2D iniciado. Caminhe devagar e mantenha a câmera apontada para a frente. O percurso é estimado pelo deslocamento da imagem.';
+ gpsActive=true;visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSample=0;sensorStepsActive=true;sensorHeadingStart=null;sensorHeading=0;sensorStepCount=0;sensorLastStepAt=0;
+ let sensorInfo='Sensores não disponíveis.';try{sensorInfo=AndroidWifi.startMotionTracking()}catch(e){}
+ $('gpsInfo').textContent=sensorInfo+' Caminhe normalmente e vire o celular junto com o corpo. Cada passo será posicionado pela orientação do aparelho.';
+ $('camstatus').textContent='Aguardando orientação e passos';$('camstatus').className='ativo';
 };
 $('gpsStop').onclick=()=>{
- gpsActive=false;arActive=false;
+ gpsActive=false;arActive=false;sensorStepsActive=false;
  pararCamera();
- try{AndroidWifi.stopTracking();AndroidWifi.stopArTracking();}catch(e){}
+ try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking();}catch(e){}
  $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas automaticamente.';
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
