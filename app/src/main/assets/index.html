@@ -451,25 +451,40 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  draw();
 };
 
+let sensorTrackingActive=false;
 window.onMotionSensor=(yaw,stepEvent,hasHeading)=>{
- if(!gpsActive)return;
+ if(!sensorTrackingActive)return;
  if(hasHeading&&Number.isFinite(yaw)){
   if(sensorHeadingStart===null)sensorHeadingStart=yaw;
-  let delta=yaw-sensorHeadingStart;while(delta>Math.PI)delta-=2*Math.PI;while(delta< -Math.PI)delta+=2*Math.PI;
+  let delta=yaw-sensorHeadingStart;
+  while(delta>Math.PI)delta-=2*Math.PI;
+  while(delta< -Math.PI)delta+=2*Math.PI;
   sensorHeading=delta;
-  $('camstatus').textContent='Orientação ativa · '+Math.round((yaw*180/Math.PI+360)%360)+'°';$('camstatus').className='ativo';
+  $('camstatus').textContent='Orientação do aparelho ativa · '+Math.round((yaw*180/Math.PI+360)%360)+'°';
+  $('camstatus').className='ativo';
  }
  if(stepEvent===1){
-  const now=Date.now();if(now-sensorLastStepAt<220)return;sensorLastStepAt=now;sensorStepCount++;
-  if(sensorHeadingStart===null){$('gpsInfo').textContent='Passo detectado; aguardando orientação. Câmera permanece como alternativa.';return;}
-  const stride=5.2,dx=Math.sin(sensorHeading)*stride,dy=-Math.cos(sensorHeading)*stride;
-  const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+dx)),ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+dy));
-  visualPos={x:nx,y:ny};const v=atual,sample={x:nx,y:ny,v:v===null?undefined:v,t:now,source:'sensor'};
-  gpsPath.push(sample);if(v!==null)pts.push({x:nx,y:ny,v,source:'sensor'});
-  visualSamples++;$('gpsInfo').textContent='Sensores ativos · '+sensorStepCount+' passos · '+visualSamples+' posições · '+(v===null?'sem leitura Wi-Fi':v+' dBm')+' · direção relativa '+Math.round((sensorHeading*180/Math.PI+360)%360)+'°';draw();
+  const now=Date.now();
+  if(now-sensorLastStepAt<220)return;
+  sensorLastStepAt=now;sensorStepCount++;
+  if(sensorHeadingStart===null){
+   $('gpsInfo').textContent='Passo detectado. Aguardando leitura da orientação…';
+   return;
+  }
+  /* Distância estimada por passo. A calibração individual poderá ajustar este valor. */
+  const stride=5.2;
+  const dx=Math.sin(sensorHeading)*stride,dy=-Math.cos(sensorHeading)*stride;
+  const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+dx));
+  const ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+dy));
+  visualPos={x:nx,y:ny};
+  const v=atual,sample={x:nx,y:ny,v:v===null?undefined:v,t:now,source:'sensor'};
+  gpsPath.push(sample);
+  if(v!==null)pts.push({x:nx,y:ny,v,source:'sensor'});
+  visualSamples++;
+  $('gpsInfo').textContent='Rastreamento por sensores · '+sensorStepCount+' passos · '+visualSamples+' posições · '+(v===null?'sem leitura Wi-Fi':v+' dBm')+' · direção '+Math.round((sensorHeading*180/Math.PI+360)%360)+'°';
+  draw();
  }
 };
-
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 window.onArStatus=(ok,status)=>{
  $('gpsInfo').textContent=status;
@@ -499,27 +514,35 @@ window.onArPose=(x,y,z,tracking)=>{
 };
 $('gpsStart').onclick=()=>{
  escolher('trajeto');
- gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;
+ gpsActive=true;arActive=false;sensorTrackingActive=true;
  gpsPath=[];pts=[];gpsLast=null;gpsOrigin=null;gpsFiltered=null;
- visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSeq=0;cameraFrameSeq=0;
+ visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSeq=0;
  sensorStepsActive=false;sensorHeadingStart=null;sensorHeading=0;sensorStepCount=0;sensorLastStepAt=0;
- $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='1';
- $('gpsInfo').textContent='Iniciando rastreamento espacial nativo…';
- $('camstatus').textContent='Preparando ARCore';$('camstatus').className='';
- msg('O Android está iniciando o rastreamento espacial. Caminhe devagar e mantenha o celular apontado para o ambiente.');
- try{
-  AndroidWifi.startArTracking();
- }catch(e){
-  window.onArStatus(false,'Não foi possível iniciar o rastreamento espacial nativo.');
+ $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='0';
+ $('gpsInfo').textContent='Ativando acelerômetro, giroscópio e sensores de orientação…';
+ $('camstatus').textContent='Sensores iniciando';$('camstatus').className='';
+ draw();
+ let sensorInfo='Não foi possível acessar os sensores.';
+ try{sensorInfo=AndroidWifi.startMotionTracking()}catch(e){sensorInfo='Erro ao iniciar sensores: '+(e.message||'desconhecido')}
+ const temOrientacao=/heading=1/.test(sensorInfo),temPassos=/steps=1/.test(sensorInfo);
+ sensorStepsActive=temOrientacao&&temPassos;
+ if(!sensorStepsActive){
+  sensorTrackingActive=false;gpsActive=false;
+  $('gpsInfo').textContent='Não foi possível iniciar: '+sensorInfo+' Este aparelho precisa oferecer orientação e detector de passos.';
+  $('camstatus').textContent='Sensores indisponíveis';$('camstatus').className='erro';
+  $('gpsStart').hidden=false;$('gpsStop').hidden=true;
+  try{AndroidWifi.stopMotionTracking()}catch(e){}
+  return;
  }
+ $('gpsInfo').textContent='Rastreamento exclusivamente por sensores ativo. Caminhe e vire o celular junto com o corpo. '+sensorInfo;
+ $('camstatus').textContent='Acelerômetro + giroscópio + orientação ativos';$('camstatus').className='ativo';
 };
 $('gpsStop').onclick=()=>{
- gpsActive=false;arActive=false;sensorStepsActive=false;
- pararCamera();
- try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking();}catch(e){}
- $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas automaticamente.';
+ gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;
+ try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking()}catch(e){}
+ $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas pelos sensores.';
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
 
-atualizar();setInterval(()=>{atualizar();if(gpsActive)registrarDeslocamentoVisual();else coletar()},350);addEventListener('resize',()=>{draw();grafico()});
+atualizar();setInterval(()=>{atualizar();if(!sensorTrackingActive)coletar()},350);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
