@@ -497,19 +497,21 @@ window.onArPose=(x,y,z,tracking)=>{
  $('gpsInfo').textContent='ARCore ativo · '+gpsPath.length+' posições rastreadas'+(v===null?' · conecte ao Wi-Fi para gerar o mapa de calor':' · sinal associado');
  draw();
 };
-$('gpsStart').onclick=async()=>{
- escolher('trajeto');gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;gpsPath=[];pts=[];gpsLast=null;gpsOrigin=null;
- $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='0';
- $('gpsInfo').textContent='Abrindo câmera traseira…';msg('Câmera iniciando. O percurso será estimado pelo movimento da imagem; caminhe devagar e não toque no mapa.');
- const cameraOk=await iniciarCamera();
- if(!cameraOk){$('gpsInfo').textContent='Não foi possível abrir a câmera. Verifique a permissão de câmera do Android.';$('gpsStart').hidden=false;$('gpsStop').hidden=true;return;}
- gpsActive=true;visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSample=0;visualLastSeq=0;cameraFrameSeq=0;sensorStepsActive=false;sensorHeadingStart=null;sensorHeading=0;sensorStepCount=0;sensorLastStepAt=0;
- let sensorInfo='Sensores não disponíveis.';try{sensorInfo=AndroidWifi.startMotionTracking()}catch(e){}
- /* Só suspende o rastreamento visual quando o Android confirmou orientação E detector de passos. */
- const temOrientacao=/heading=1/.test(sensorInfo),temPassos=/steps=1/.test(sensorInfo);
- sensorStepsActive=temOrientacao&&temPassos;
- $('gpsInfo').textContent=sensorInfo+' '+(sensorStepsActive?'Passos e orientação ativos; câmera como apoio.':'Sensores incompletos: usando rastreamento visual da câmera como alternativa.')+' Caminhe devagar e vire o celular junto com o corpo.';
- $('camstatus').textContent=sensorStepsActive?'Sensores + câmera ativos':'Rastreamento visual ativo';$('camstatus').className='ativo';
+$('gpsStart').onclick=()=>{
+ escolher('trajeto');
+ gpsActive=false;arActive=false;arOrigin=null;arLast=null;arLastHeatAt=0;
+ gpsPath=[];pts=[];gpsLast=null;gpsOrigin=null;gpsFiltered=null;
+ visualPos={x:mundo.w/2,y:mundo.h/2};visualSamples=0;visualLastSeq=0;cameraFrameSeq=0;
+ sensorStepsActive=false;sensorHeadingStart=null;sensorHeading=0;sensorStepCount=0;sensorLastStepAt=0;
+ $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('gpsStop').dataset.fallback='1';
+ $('gpsInfo').textContent='Iniciando rastreamento espacial nativo…';
+ $('camstatus').textContent='Preparando ARCore';$('camstatus').className='';
+ msg('O Android está iniciando o rastreamento espacial. Caminhe devagar e mantenha o celular apontado para o ambiente.');
+ try{
+  AndroidWifi.startArTracking();
+ }catch(e){
+  window.onArStatus(false,'Não foi possível iniciar o rastreamento espacial nativo.');
+ }
 };
 $('gpsStop').onclick=()=>{
  gpsActive=false;arActive=false;sensorStepsActive=false;
