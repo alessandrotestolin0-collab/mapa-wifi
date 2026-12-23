@@ -157,42 +157,104 @@ class MainActivity : Activity() {
     }
 
 
+    /** Direção: bússola + giroscópio combinados. Passos: detector, contador ou acelerômetro (nesta ordem). */
     private fun startMotionSensors(): String {
         val manager = sensorManager ?: (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
         sensorManager = manager
         val rotation = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val game = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
         val step = manager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
         val counter = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+        val accel = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val recognitionGranted = Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         stopMotionSensors()
         var lastCount = -1f
+        val absolute = rotation != null
         val listener = object : SensorEventListener {
+            var useAccel = false
             private val matrix = FloatArray(9)
-            private val orientation = FloatArray(3)
+            private var rotDeg: Float? = null
+            private var gameDeg: Float? = null
+            private var offset: Float? = null
+            private var lastSent = 0L
+            private var grav = 9.81f
+            private var smooth = 0f
+            private var prev = 0f
+            private var prev2 = 0f
+            private var lastStepMs = 0L
+
+            private fun wrap(a: Float): Float { var d = a % 360f; if (d > 180f) d -= 360f; if (d <= -180f) d += 360f; return d }
+            private fun norm(a: Float): Float { var d = a % 360f; if (d < 0f) d += 360f; return d }
+
+            /** Direção para onde o celular aponta, tanto deitado (topo) quanto em pé (câmera traseira). */
+            private fun azimuth(values: FloatArray): Float {
+                SensorManager.getRotationMatrixFromVector(matrix, values)
+                val flat = Math.abs(matrix[8]) > 0.7f
+                val east = if (flat) matrix[1] else -matrix[2]
+                val north = if (flat) matrix[4] else -matrix[5]
+                return Math.toDegrees(Math.atan2(east.toDouble(), north.toDouble())).toFloat()
+            }
+
+            /** O giroscópio dá direção estável; a bússola corrige a deriva aos poucos. */
+            private fun updateOffset() {
+                val r = rotDeg ?: return
+                val g = gameDeg ?: return
+                val d = wrap(r - g)
+                val o = offset
+                offset = if (o == null) d else wrap(o + 0.01f * wrap(d - o))
+            }
+
+            private fun emitHeading() {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastSent < 80) return
+                val g = gameDeg
+                val o = offset
+                val h = (if (g != null && o != null) norm(g + o) else (rotDeg ?: g)) ?: return
+                lastSent = now
+                notifyJs("window.onMotionSensor && window.onMotionSensor(${Math.toRadians(h.toDouble())},0,true,$absolute)")
+            }
+
+            private fun accelStep(event: SensorEvent) {
+                val x = event.values[0]; val y = event.values[1]; val z = event.values[2]
+                val m = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat()
+                grav = 0.98f * grav + 0.02f * m
+                smooth = 0.6f * smooth + 0.4f * (m - grav)
+                val t = event.timestamp / 1_000_000L
+                if (prev > prev2 && prev >= smooth && prev > 1.4f && t - lastStepMs > 320) {
+                    lastStepMs = t
+                    notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
+                }
+                prev2 = prev; prev = smooth
+            }
+
             override fun onSensorChanged(event: SensorEvent) {
-                if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
-                    SensorManager.getRotationMatrixFromVector(matrix, event.values)
-                    SensorManager.getOrientation(matrix, orientation)
-                    val yaw = orientation[0].toDouble()
-                    notifyJs("window.onMotionSensor && window.onMotionSensor($yaw,0,true)")
-                } else if (event.sensor.type == Sensor.TYPE_STEP_DETECTOR) {
-                    notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false)")
-                } else if (event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
-                    val count = event.values[0]
-                    if (lastCount >= 0f && count > lastCount) {
-                        val delta = (count - lastCount).toInt().coerceAtMost(5)
-                        repeat(delta) { notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false)") }
+                when (event.sensor.type) {
+                    Sensor.TYPE_ROTATION_VECTOR -> { rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
+                    Sensor.TYPE_GAME_ROTATION_VECTOR -> { gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
+                    Sensor.TYPE_STEP_DETECTOR -> notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
+                    Sensor.TYPE_STEP_COUNTER -> {
+                        val count = event.values[0]
+                        if (lastCount >= 0f && count > lastCount) {
+                            repeat((count - lastCount).toInt().coerceAtMost(5)) { notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)") }
+                        }
+                        lastCount = count
                     }
-                    lastCount = count
+                    Sensor.TYPE_ACCELEROMETER -> if (useAccel) accelStep(event)
                 }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
-        val headingReady = rotation != null && manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)
-        val stepsReady = if (!recognitionGranted) false else if (step != null) manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL) else if (counter != null) manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL) else false
+        var headingReady = false
+        if (rotation != null && manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)) headingReady = true
+        if (game != null && manager.registerListener(listener, game, SensorManager.SENSOR_DELAY_GAME)) headingReady = true
+        var stepSource = "nenhum"
+        if (recognitionGranted && step != null && manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL)) stepSource = "detector de passos"
+        else if (recognitionGranted && counter != null && manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL)) stepSource = "contador de passos"
+        else if (accel != null && manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)) { listener.useAccel = true; stepSource = "acelerômetro" }
+        val stepsReady = stepSource != "nenhum"
         if (headingReady || stepsReady) motionListener = listener
-        val stepInfo = if (!recognitionGranted) "permissão de atividade física não concedida" else if (step != null) "detector de passos" else if (counter != null) "contador de passos" else "sem sensor de passos"
-        return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. $stepInfo. Câmera visual será usada como alternativa quando necessário."
+        val headingInfo = if (!headingReady) "sem sensor de direção" else if (absolute) "bússola + giroscópio" else "giroscópio"
+        return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. Direção: $headingInfo. Passos: $stepSource."
     }
 
     private fun stopMotionSensors() {
@@ -218,7 +280,7 @@ class MainActivity : Activity() {
         return try {
             locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
             if (!locationManager!!.isProviderEnabled(LocationManager.GPS_PROVIDER)) return "Ative a localização/GPS do celular."
-            locationManager!!.requestLocationUpdates(LocationManager.GPS_PROVIDER, 700L, 0.7f, gpsListener, Looper.getMainLooper())
+            locationManager!!.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, gpsListener, Looper.getMainLooper())
             tracking = true
             "Rastreamento GPS iniciado. Caminhe normalmente; a precisão aparece no mapa."
         } catch (e: Exception) { "Não foi possível iniciar o GPS: ${e.message ?: "erro desconhecido"}" }

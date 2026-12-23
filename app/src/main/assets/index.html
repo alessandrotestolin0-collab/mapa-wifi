@@ -35,6 +35,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 .card,.tres div,#folha{background:#19171b}button{background:#2b272e}
 
 .canais{display:flex;gap:8px}.canais button[aria-selected=true]{background:linear-gradient(90deg,#e8102c,#ff6a00);color:white}.canalrow{display:grid;grid-template-columns:44px 1fr 52px;gap:8px;align-items:center;margin:9px 0;font-size:13px}.canalbar{height:12px;background:#302b31;border-radius:8px;overflow:hidden}.canalbar i{display:block;height:100%;border-radius:8px}.redecanal{padding:10px 0;border-top:1px solid #39323a}.redecanal strong{display:block}.canalmeta{font-size:12px;color:#a99eaa}
+#tmapa{overflow-y:auto!important}#tmapa #area{flex:none;height:min(46vh,360px)}
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
@@ -55,7 +56,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar percurso visual + câmera</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Câmera desligada. Permita o acesso à câmera para iniciar o percurso visual.</div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
+<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Tamanho do passo (cm). O GPS ajusta sozinho.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -390,11 +391,12 @@ function visualAngleToGps(v,offset,fallback){if(!v||Date.now()-v.t>1200||v.stren
 const GPS_MAP_SCALE=18; /* 18 unidades do mapa por metro, para o trajeto ficar legível no celular. */
 function gpsToWorld(lat,lon){const R=6378137,lat0=gpsOrigin.lat*Math.PI/180;return {x:mundo.w/2+(lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(lat0)*GPS_MAP_SCALE,y:mundo.h/2-(lat-gpsOrigin.lat)*Math.PI/180*R*GPS_MAP_SCALE};}
 window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccuracy,elapsedNanos,isMock)=>{
- if(!gpsActive)return;
+ if(!gpsActive&&!gpsApoioOn)return;
  const now=Date.now();
  gpsAccuracy=acc;
  if(isMock){$('gpsInfo').textContent='Localização simulada ignorada.';return;}
- if(!Number.isFinite(acc)||acc<=0||acc>15){$('gpsInfo').textContent='Aguardando GPS preciso (±'+(Number.isFinite(acc)?Math.round(acc):'?')+' m). Meta: até 15 m.';return;}
+ if(gpsApoioOn&&sensorTrackingActive){gpsApoio(lat,lon,acc);draw();return;}
+ if(!Number.isFinite(acc)||acc<=0||acc>25){$('gpsInfo').textContent='Aguardando GPS preciso (±'+(Number.isFinite(acc)?Math.round(acc):'?')+' m). Meta: até 25 m.';return;}
  if(!gpsOrigin)gpsOrigin={lat,lon};
  const raw=gpsToWorld(lat,lon);
  const elapsed=Number(elapsedNanos)||0;
@@ -451,37 +453,61 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  draw();
 };
 
-let sensorTrackingActive=false;
-window.onMotionSensor=(yaw,stepEvent,hasHeading)=>{
+let sensorTrackingActive=false,gpsApoioOn=false,sensorAbs=false,sensorHeadingAt=0;
+const fusao={org:null,calib:{ult:null,g:0,n:0},parado:0,dist:0,ajuste:false};
+const passoM=()=>{const v=Number($('passoCm').value);return Math.max(.4,Math.min(1.1,(Number.isFinite(v)&&v>0?v:70)/100))};
+const distM=(a,b)=>{const R=6371000,q=Math.PI/180,dp=(b.lat-a.lat)*q,dl=(b.lon-a.lon)*q,x=Math.sin(dp/2)**2+Math.cos(a.lat*q)*Math.cos(b.lat*q)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const limitar=(x,y)=>({x:Math.max(35,Math.min(mundo.w-35,x)),y:Math.max(35,Math.min(mundo.h-35,y))});
+function registrarAmostra(origem,x,y){
+ fusao.dist+=Math.hypot(x-visualPos.x,y-visualPos.y)/GPS_MAP_SCALE;
+ visualPos={x,y};const v=atual;
+ gpsPath.push({x,y,v:v===null?undefined:v,t:Date.now(),source:origem});
+ if(v!==null)pts.push({x,y,v,source:origem});
+ visualSamples++;
+}
+function textoFusao(){
+ const gps=gpsAccuracy==null||!fusao.org?(gpsApoioOn?' · GPS buscando sinal':' · sem GPS'):' · GPS ±'+Math.round(gpsAccuracy)+' m ('+(fusao.ajuste?'corrigindo':'apoio')+')';
+ return 'Sensores · '+sensorStepCount+' passos · '+fusao.dist.toFixed(1)+' m · passo '+Math.round(passoM()*100)+' cm'+gps+' · '+(atual===null?'sem Wi-Fi':atual+' dBm');
+}
+/* GPS como apoio: calibra o passo, corrige a deriva devagar e assume o trajeto se os sensores pararem. */
+function gpsApoio(lat,lon,acc){
+ gpsAccuracy=acc;const now=Date.now(),c=fusao.calib;
+ if(!(acc>0)||acc>30){c.ult=null;c.g=0;c.n=0;fusao.ajuste=false;$('gpsInfo').textContent=textoFusao();return}
+ const fix={lat,lon};
+ if(!fusao.org)fusao.org={lat,lon,x:visualPos.x,y:visualPos.y};
+ const o=fusao.org,R=6378137,lat0=o.lat*Math.PI/180;
+ const g={x:o.x+(lon-o.lon)*Math.PI/180*R*Math.cos(lat0)*GPS_MAP_SCALE,y:o.y-(lat-o.lat)*Math.PI/180*R*GPS_MAP_SCALE};
+ if(acc<=10){
+  if(c.ult){const d=distM(c.ult,fix);if(d>=2){c.g+=d;c.ult=fix}}else{c.ult=fix;c.g=0;c.n=0}
+  if(c.g>=20&&c.n>=20){const obs=c.g/c.n;if(obs>=.4&&obs<=1.1)$('passoCm').value=Math.round((passoM()*.6+obs*.4)*100);c.ult=null;c.g=0;c.n=0}
+ }else{c.ult=null;c.g=0;c.n=0}
+ const erro=Math.hypot(g.x-visualPos.x,g.y-visualPos.y)/GPS_MAP_SCALE;
+ const semPassos=now-sensorLastStepAt>3500,bussola=sensorAbs&&now-sensorHeadingAt<3000;
+ fusao.ajuste=false;
+ if(!semPassos&&bussola&&acc<=15){
+  const w=acc<=5?.12:acc<=10?.07:.035;
+  visualPos=limitar(visualPos.x+(g.x-visualPos.x)*w,visualPos.y+(g.y-visualPos.y)*w);fusao.ajuste=true;fusao.parado=0;
+ }else if(semPassos&&acc<=25&&erro>Math.max(4,acc)){
+  if(++fusao.parado>=2){const p=limitar(visualPos.x+(g.x-visualPos.x)*.35,visualPos.y+(g.y-visualPos.y)*.35);registrarAmostra('gps',p.x,p.y);fusao.ajuste=true}
+ }else fusao.parado=0;
+ $('gpsInfo').textContent=textoFusao();
+}
+window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute)=>{
  if(!sensorTrackingActive)return;
+ const now=Date.now();
  if(hasHeading&&Number.isFinite(yaw)){
-  if(sensorHeadingStart===null)sensorHeadingStart=yaw;
-  let delta=yaw-sensorHeadingStart;
-  while(delta>Math.PI)delta-=2*Math.PI;
-  while(delta< -Math.PI)delta+=2*Math.PI;
-  sensorHeading=delta;
-  $('camstatus').textContent='Orientação do aparelho ativa · '+Math.round((yaw*180/Math.PI+360)%360)+'°';
+  sensorHeading=yaw;sensorAbs=!!absolute;sensorHeadingAt=now;if(sensorHeadingStart===null)sensorHeadingStart=yaw;
+  $('camstatus').textContent=(absolute?'Bússola + giroscópio':'Giroscópio')+' · '+Math.round((yaw*180/Math.PI+360)%360)+'°';
   $('camstatus').className='ativo';
  }
  if(stepEvent===1){
-  const now=Date.now();
   if(now-sensorLastStepAt<220)return;
+  if(sensorHeadingStart===null||now-sensorHeadingAt>3000){$('gpsInfo').textContent='Passo detectado, mas sem leitura de direção. '+(gpsApoioOn?'O GPS assume o trajeto.':'Gire o celular devagar.');return}
   sensorLastStepAt=now;sensorStepCount++;
-  if(sensorHeadingStart===null){
-   $('gpsInfo').textContent='Passo detectado. Aguardando leitura da orientação…';
-   return;
-  }
-  /* Distância estimada por passo. A calibração individual poderá ajustar este valor. */
-  const stride=5.2;
-  const dx=Math.sin(sensorHeading)*stride,dy=-Math.cos(sensorHeading)*stride;
-  const nx=Math.max(35,Math.min(mundo.w-35,visualPos.x+dx));
-  const ny=Math.max(35,Math.min(mundo.h-35,visualPos.y+dy));
-  visualPos={x:nx,y:ny};
-  const v=atual,sample={x:nx,y:ny,v:v===null?undefined:v,t:now,source:'sensor'};
-  gpsPath.push(sample);
-  if(v!==null)pts.push({x:nx,y:ny,v,source:'sensor'});
-  visualSamples++;
-  $('gpsInfo').textContent='Rastreamento por sensores · '+sensorStepCount+' passos · '+visualSamples+' posições · '+(v===null?'sem leitura Wi-Fi':v+' dBm')+' · direção '+Math.round((sensorHeading*180/Math.PI+360)%360)+'°';
+  const d=passoM()*GPS_MAP_SCALE,p=limitar(visualPos.x+Math.sin(sensorHeading)*d,visualPos.y-Math.cos(sensorHeading)*d);
+  if(fusao.calib.ult)fusao.calib.n++;
+  registrarAmostra('sensor',p.x,p.y);
+  $('gpsInfo').textContent=textoFusao();
   draw();
  }
 };
@@ -526,21 +552,33 @@ $('gpsStart').onclick=()=>{
  try{sensorInfo=AndroidWifi.startMotionTracking()}catch(e){sensorInfo='Erro ao iniciar sensores: '+(e.message||'desconhecido')}
  const temOrientacao=/heading=1/.test(sensorInfo),temPassos=/steps=1/.test(sensorInfo);
  sensorStepsActive=temOrientacao&&temPassos;
- if(!sensorStepsActive){
-  sensorTrackingActive=false;gpsActive=false;
-  $('gpsInfo').textContent='Não foi possível iniciar: '+sensorInfo+' Este aparelho precisa oferecer orientação e detector de passos.';
-  $('camstatus').textContent='Sensores indisponíveis';$('camstatus').className='erro';
-  $('gpsStart').hidden=false;$('gpsStop').hidden=true;
-  try{AndroidWifi.stopMotionTracking()}catch(e){}
+ fusao.org=null;fusao.calib={ult:null,g:0,n:0};fusao.parado=0;fusao.dist=0;fusao.ajuste=false;sensorHeadingAt=0;sensorAbs=false;gpsAccuracy=null;
+ let gpsRes='';try{gpsRes=AndroidWifi.startTracking()}catch(e){gpsRes='GPS indisponível.'}
+ const gpsOk=/iniciado/.test(gpsRes);
+ if(sensorStepsActive){
+  gpsApoioOn=gpsOk;
+  $('gpsInfo').textContent='Sensores de passos e direção ativos'+(gpsOk?', com GPS de apoio.':'. GPS indisponível: '+gpsRes)+' Caminhe normalmente. '+sensorInfo;
+  $('camstatus').textContent='Sensores iniciando';$('camstatus').className='ativo';
   return;
  }
- $('gpsInfo').textContent='Rastreamento exclusivamente por sensores ativo. Caminhe e vire o celular junto com o corpo. '+sensorInfo;
- $('camstatus').textContent='Acelerômetro + giroscópio + orientação ativos';$('camstatus').className='ativo';
+ /* Sensores incompletos: o GPS assume sozinho. */
+ try{AndroidWifi.stopMotionTracking()}catch(e){}
+ sensorTrackingActive=false;gpsApoioOn=false;
+ if(gpsOk){
+  gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
+  $('gpsInfo').textContent='Sensores de movimento incompletos ('+sensorInfo+') Usando só o GPS. Dentro de casa a precisão é limitada.';
+  $('camstatus').textContent='Somente GPS';$('camstatus').className='';
+  return;
+ }
+ gpsActive=false;
+ $('gpsInfo').textContent='Não foi possível iniciar. Sensores: '+sensorInfo+' GPS: '+gpsRes;
+ $('camstatus').textContent='Sem sensores nem GPS';$('camstatus').className='erro';
+ $('gpsStart').hidden=false;$('gpsStop').hidden=true;
 };
 $('gpsStop').onclick=()=>{
- gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;
+ gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;
  try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking()}catch(e){}
- $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas pelos sensores.';
+ $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas.';
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
 
