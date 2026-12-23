@@ -99,8 +99,8 @@ class MainActivity : Activity() {
             Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.ACTIVITY_RECOGNITION), 1)
     }
 
-    override fun onResume() { super.onResume(); webView?.onResume() }
-    override fun onPause() { stopGps(); stopMotionSensors(); stopArCore(); webView?.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); webView?.onResume(); notifyJs("window.onAppResume && window.onAppResume()") }
+    override fun onPause() { notifyJs("window.onAppPause && window.onAppPause()"); stopGps(); stopMotionSensors(); stopArCore(); webView?.onPause(); super.onPause() }
     override fun onDestroy() { stopGps(); stopArCore(); super.onDestroy() }
 
     /** Inicia rastreamento espacial opcional. O app continua funcional sem ARCore. */

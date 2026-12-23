@@ -35,7 +35,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 .card,.tres div,#folha{background:#19171b}button{background:#2b272e}
 
 .canais{display:flex;gap:8px}.canais button[aria-selected=true]{background:linear-gradient(90deg,#e8102c,#ff6a00);color:white}.canalrow{display:grid;grid-template-columns:44px 1fr 52px;gap:8px;align-items:center;margin:9px 0;font-size:13px}.canalbar{height:12px;background:#302b31;border-radius:8px;overflow:hidden}.canalbar i{display:block;height:100%;border-radius:8px}.redecanal{padding:10px 0;border-top:1px solid #39323a}.redecanal strong{display:block}.canalmeta{font-size:12px;color:#a99eaa}
-#tmapa{overflow-y:auto!important}#tmapa #area{flex:none;height:min(46vh,360px)}
+#tmapa{overflow-y:auto!important}#tmapa #area{flex:none;height:min(58vh,480px)}#c{position:absolute;inset:0;width:100%;height:100%;z-index:1;background:transparent}#vivo{z-index:2}
 </style></head><body>
 <div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
@@ -56,7 +56,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Tamanho do passo (cm). O GPS ajusta sozinho.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
+<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Tamanho do passo (cm). O GPS ajusta sozinho.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -290,15 +290,18 @@ function acompanharPontos(prev,cur,features){
  }
  return matches;
 }
-async function iniciarCamera(){
+async function iniciarCamera(analisar=true){
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera indisponível nesta versão do Android/WebView.');
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   cam.srcObject=cameraStream;cam.style.display='block';await cam.play();
-  camStatus.textContent='Câmera ativa · rastreamento de ambiente';camStatus.className='ativo';
-  cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;cameraTimer=setInterval(analisarQuadro,220);return true;
+  camStatus.textContent='Câmera ativa';camStatus.className='ativo';
+  cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;if(analisar)cameraTimer=setInterval(analisarQuadro,220);return true;
  }catch(e){camStatus.textContent='Câmera: '+(e.message||'permissão negada');camStatus.className='erro';return false}
 }
+let camDesejada=false,camAbrindo=false;
+/* A câmera traseira é só a imagem de fundo: não define posição. */
+async function abrirCamera(){if(cameraStream||camAbrindo)return !!cameraStream;camAbrindo=true;const ok=await iniciarCamera(false);camAbrindo=false;return ok}
 function pararCamera(){
  if(cameraTimer)clearInterval(cameraTimer);cameraTimer=null;
  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cam.srcObject=null;cam.style.display='none';
@@ -467,7 +470,7 @@ function registrarAmostra(origem,x,y){
 }
 function textoFusao(){
  const gps=gpsAccuracy==null||!fusao.org?(gpsApoioOn?' · GPS buscando sinal':' · sem GPS'):' · GPS ±'+Math.round(gpsAccuracy)+' m ('+(fusao.ajuste?'corrigindo':'apoio')+')';
- return 'Sensores · '+sensorStepCount+' passos · '+fusao.dist.toFixed(1)+' m · passo '+Math.round(passoM()*100)+' cm'+gps+' · '+(atual===null?'sem Wi-Fi':atual+' dBm');
+ return 'Sensores · '+sensorStepCount+' passos · '+fusao.dist.toFixed(1)+' m · passo '+Math.round(passoM()*100)+' cm'+gps+' · '+(cameraStream?'':' · sem câmera')+(atual===null?' · sem Wi-Fi':' · '+atual+' dBm');
 }
 /* GPS como apoio: calibra o passo, corrige a deriva devagar e assume o trajeto se os sensores pararem. */
 function gpsApoio(lat,lon,acc){
@@ -559,6 +562,7 @@ $('gpsStart').onclick=()=>{
   gpsApoioOn=gpsOk;
   $('gpsInfo').textContent='Sensores de passos e direção ativos'+(gpsOk?', com GPS de apoio.':'. GPS indisponível: '+gpsRes)+' Caminhe normalmente. '+sensorInfo;
   $('camstatus').textContent='Sensores iniciando';$('camstatus').className='ativo';
+  camDesejada=true;abrirCamera().then(ok=>{if(!ok)$('gpsInfo').textContent+=' Câmera não abriu ('+camStatus.textContent.replace('Câmera: ','')+'); o mapa continua sem a imagem de fundo.'});
   return;
  }
  /* Sensores incompletos: o GPS assume sozinho. */
@@ -568,6 +572,7 @@ $('gpsStart').onclick=()=>{
   gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
   $('gpsInfo').textContent='Sensores de movimento incompletos ('+sensorInfo+') Usando só o GPS. Dentro de casa a precisão é limitada.';
   $('camstatus').textContent='Somente GPS';$('camstatus').className='';
+  camDesejada=true;abrirCamera();
   return;
  }
  gpsActive=false;
@@ -576,11 +581,20 @@ $('gpsStart').onclick=()=>{
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;
 };
 $('gpsStop').onclick=()=>{
- gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;
+ gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;camDesejada=false;pararCamera();
  try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking()}catch(e){}
  $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas.';
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
 
+$('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.opacity=String(v/100);$('opacidadevalor').textContent=v+'%'};$('opacidade').oninput();
+/* Ao sair do app e voltar, religa sensores, GPS e câmera sem perder o mapa. */
+window.onAppPause=()=>{if(cameraStream)pararCamera()};
+window.onAppResume=()=>{
+ if(sensorTrackingActive){try{AndroidWifi.startMotionTracking()}catch(e){}if(gpsApoioOn){try{AndroidWifi.startTracking()}catch(e){}}}
+ else if(gpsActive){try{AndroidWifi.startTracking()}catch(e){}}
+ if(camDesejada)abrirCamera();
+};
+document.addEventListener('visibilitychange',()=>{document.hidden?window.onAppPause():window.onAppResume()});
 atualizar();setInterval(()=>{atualizar();if(!sensorTrackingActive)coletar()},350);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>
