@@ -149,7 +149,12 @@ function zonas(){const z=comodos.map(q=>({q,l:pts.filter(p=>dentro(p,q))})).filt
  z.push({q:{x:x0,y:y0,w:x1-x0,h:y1-y0},l:fora})}
  return z}
 function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
- const k=Math.min(W/mundo.w,H/mundo.h),ox=(W-mundo.w*k)/2,oy=(H-mundo.h*k)/2;vis={k,x:ox,y:oy};
+ let vp=null;try{vp=visualPos}catch(e){}
+ const emRota=sensorTrackingActive||gpsApoioOn||gpsActive,pv=[...gpsPath,...pts,...(emRota&&vp?[vp]:[])].filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+ let k,ox,oy;
+ if(foto||!pv.length){k=Math.min(W/mundo.w,H/mundo.h);ox=(W-mundo.w*k)/2;oy=(H-mundo.h*k)/2}
+ else{const xs=pv.map(p=>p.x),ys=pv.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),vmin=216,bw=Math.max(x1-x0,vmin)*1.35,bh=Math.max(y1-y0,vmin)*1.35;k=Math.min(W/bw,H/bh);ox=W/2-(x0+x1)/2*k;oy=H/2-(y0+y1)/2*k}
+ vis={k,x:ox,y:oy};
  g.save();g.translate(ox,oy);g.scale(k,k);g.beginPath();g.rect(0,0,mundo.w,mundo.h);g.clip();
  if(foto)g.drawImage(foto,0,0,mundo.w,mundo.h);
  else{g.strokeStyle='#141c2b';g.lineWidth=2;g.beginPath();for(let x=0;x<=mundo.w;x+=80){g.moveTo(x,0);g.lineTo(x,mundo.h)}for(let y=0;y<=mundo.h;y+=80){g.moveTo(0,y);g.lineTo(mundo.w,y)}g.stroke()}
@@ -165,7 +170,11 @@ function draw(){const{g,W,H}=tela($('c'));if(!W||!H)return;
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
  if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
- if(!pts.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#8fa0bc';g.font='600 15px system-ui';g.fillText('Inicie o trajeto e caminhe pelo ambiente',W/2,H/2)}}
+ if(emRota&&vp){const px=X(vp.x),py=Y(vp.y);g.save();g.translate(px,py);
+  if(sensorTrackingActive)g.rotate(sensorHeading);
+  g.beginPath();if(sensorTrackingActive){g.moveTo(0,-22);g.lineTo(13,12);g.lineTo(0,6);g.lineTo(-13,12);g.closePath()}else g.arc(0,0,11,0,7);
+  g.fillStyle='#2f7cf6';g.strokeStyle='#fff';g.lineWidth=3.5;g.stroke();g.fill();g.restore()}
+ if(!pts.length&&!gpsPath.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#fff';g.strokeStyle='#000a';g.lineWidth=4;g.font='700 15px system-ui';const t=emRota?'Caminhe: o primeiro passo desenha o trajeto':'Toque em Iniciar mapa e caminhe pelo ambiente';g.strokeText(t,W/2,H*.82);g.fillText(t,W/2,H*.82)}}
 const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
 /* encosta nas paredes dos cômodos vizinhos */
 const ima=(v,eixo,lado)=>{for(const q of comodos)for(const b of[q[eixo],q[eixo]+q[lado]])if(Math.abs(v-b)<35)return b;return v};
@@ -213,7 +222,8 @@ function resumo(){const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t=='tres')resumo();if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t==='tmapa'){camDesejada=true;abrirCamera()}else if(!(sensorTrackingActive||gpsApoioOn||gpsActive)&&camDesejada){camDesejada=false;pararCamera()}
+if(b.dataset.t=='tres')resumo();if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
 $('ok').addEventListener('click',()=>{$('guia').hidden=true;});
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 
@@ -295,11 +305,11 @@ async function iniciarCamera(analisar=true){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera indisponível nesta versão do Android/WebView.');
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   cam.srcObject=cameraStream;cam.style.display='block';await cam.play();
-  camStatus.textContent='Câmera ativa';camStatus.className='ativo';
+  camErro='';camStatus.textContent='Câmera ativa';camStatus.className='ativo';
   cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;if(analisar)cameraTimer=setInterval(analisarQuadro,220);return true;
- }catch(e){camStatus.textContent='Câmera: '+(e.message||'permissão negada');camStatus.className='erro';return false}
+ }catch(e){camErro=(e&&e.name==='NotAllowedError')?'bloqueada. Permita em Configurações > Apps > Mapa Wi-Fi > Permissões':((e&&e.message)||'indisponível');camStatus.textContent='Câmera: '+camErro;camStatus.className='erro';return false}
 }
-let camDesejada=false,camAbrindo=false;
+let camDesejada=false,camAbrindo=false,camErro='';
 /* A câmera traseira é só a imagem de fundo: não define posição. */
 async function abrirCamera(){if(cameraStream||camAbrindo)return !!cameraStream;camAbrindo=true;const ok=await iniciarCamera(false);camAbrindo=false;return ok}
 function pararCamera(){
@@ -398,7 +408,7 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
  const now=Date.now();
  gpsAccuracy=acc;
  if(isMock){$('gpsInfo').textContent='Localização simulada ignorada.';return;}
- if(gpsApoioOn&&sensorTrackingActive){gpsApoio(lat,lon,acc);draw();return;}
+ if(gpsApoioOn){if(sensorTrackingActive)gpsApoio(lat,lon,acc);else gpsSozinho(lat,lon,acc);draw();return;}
  if(!Number.isFinite(acc)||acc<=0||acc>25){$('gpsInfo').textContent='Aguardando GPS preciso (±'+(Number.isFinite(acc)?Math.round(acc):'?')+' m). Meta: até 25 m.';return;}
  if(!gpsOrigin)gpsOrigin={lat,lon};
  const raw=gpsToWorld(lat,lon);
@@ -468,11 +478,37 @@ function registrarAmostra(origem,x,y){
  if(v!==null)pts.push({x,y,v,source:origem});
  visualSamples++;
 }
+function statusMapa(){
+ const el=$('camstatus');
+ if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro?'Câmera: '+camErro:'Abrindo a câmera…');el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
+ const a=[];
+ if(sensorTrackingActive)a.push(sensorStepCount+' passos',sensorHeadingStart===null?'sem direção':(sensorAbs?'bússola':'giroscópio'));else a.push('só GPS/localização');
+ a.push(gpsAccuracy!=null&&fusao.org?'GPS ±'+Math.round(gpsAccuracy)+' m':(gpsApoioOn?'buscando GPS':'sem GPS'));
+ a.push(cameraStream?'câmera':(camErro?'câmera bloqueada':'sem câmera'));
+ el.textContent=a.join(' · ');el.className=sensorTrackingActive&&sensorHeadingStart===null?'erro':'ativo';
+}
 function textoFusao(){
  const gps=gpsAccuracy==null||!fusao.org?(gpsApoioOn?' · GPS buscando sinal':' · sem GPS'):' · GPS ±'+Math.round(gpsAccuracy)+' m ('+(fusao.ajuste?'corrigindo':'apoio')+')';
  return 'Sensores · '+sensorStepCount+' passos · '+fusao.dist.toFixed(1)+' m · passo '+Math.round(passoM()*100)+' cm'+gps+' · '+(cameraStream?'':' · sem câmera')+(atual===null?' · sem Wi-Fi':' · '+atual+' dBm');
 }
 /* GPS como apoio: calibra o passo, corrige a deriva devagar e assume o trajeto se os sensores pararem. */
+function gpsMapa(lat,lon){const o=fusao.org,R=6378137,lat0=o.lat*Math.PI/180;return{x:o.x+(lon-o.lon)*Math.PI/180*R*Math.cos(lat0)*GPS_MAP_SCALE,y:o.y-(lat-o.lat)*Math.PI/180*R*GPS_MAP_SCALE}}
+/* Sem sensores de movimento: o GPS (ou a localização por rede) desenha o trajeto sozinho. */
+function gpsSozinho(lat,lon,acc){
+ gpsAccuracy=acc;
+ if(!(acc>0)||acc>60){$('gpsInfo').textContent='Aguardando localização melhor (±'+(Number.isFinite(acc)?Math.round(acc):'?')+' m). Vá para perto de uma janela.';return}
+ if(!fusao.org){fusao.org={lat,lon,x:visualPos.x,y:visualPos.y};registrarAmostra('gps',visualPos.x,visualPos.y)}
+ const g=gpsMapa(lat,lon),w=Math.max(.15,Math.min(.6,8/acc)),p=limitar(visualPos.x+(g.x-visualPos.x)*w,visualPos.y+(g.y-visualPos.y)*w),u=gpsPath[gpsPath.length-1];
+ if(!u||Math.hypot(p.x-u.x,p.y-u.y)/GPS_MAP_SCALE>=Math.max(1.5,acc*.4))registrarAmostra('gps',p.x,p.y);else visualPos=p;
+ $('gpsInfo').textContent='Somente GPS/localização · ±'+Math.round(acc)+' m · '+fusao.dist.toFixed(1)+' m percorridos · '+(atual===null?'sem Wi-Fi':atual+' dBm')+(acc>25?' · precisão baixa dentro de casa':'');
+}
+function trocarParaGps(motivo){
+ sensorTrackingActive=false;try{AndroidWifi.stopMotionTracking()}catch(e){}
+ if(gpsApoioOn){$('gpsInfo').textContent=motivo+' Seguindo só pelo GPS/localização.';return}
+ let r='';try{r=AndroidWifi.startTracking()}catch(e){r='GPS indisponível.'}
+ if(/iniciado/.test(r)){gpsApoioOn=true;$('gpsInfo').textContent=motivo+' Seguindo só pelo GPS/localização. '+r}
+ else $('gpsInfo').textContent=motivo+' '+r+' Não há como desenhar o percurso neste aparelho agora.';
+}
 function gpsApoio(lat,lon,acc){
  gpsAccuracy=acc;const now=Date.now(),c=fusao.calib;
  if(!(acc>0)||acc>30){c.ult=null;c.g=0;c.n=0;fusao.ajuste=false;$('gpsInfo').textContent=textoFusao();return}
@@ -500,8 +536,6 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute)=>{
  const now=Date.now();
  if(hasHeading&&Number.isFinite(yaw)){
   sensorHeading=yaw;sensorAbs=!!absolute;sensorHeadingAt=now;if(sensorHeadingStart===null)sensorHeadingStart=yaw;
-  $('camstatus').textContent=(absolute?'Bússola + giroscópio':'Giroscópio')+' · '+Math.round((yaw*180/Math.PI+360)%360)+'°';
-  $('camstatus').className='ativo';
  }
  if(stepEvent===1){
   if(now-sensorLastStepAt<220)return;
@@ -562,16 +596,17 @@ $('gpsStart').onclick=()=>{
   gpsApoioOn=gpsOk;
   $('gpsInfo').textContent='Sensores de passos e direção ativos'+(gpsOk?', com GPS de apoio.':'. GPS indisponível: '+gpsRes)+' Caminhe normalmente. '+sensorInfo;
   $('camstatus').textContent='Sensores iniciando';$('camstatus').className='ativo';
-  camDesejada=true;abrirCamera().then(ok=>{if(!ok)$('gpsInfo').textContent+=' Câmera não abriu ('+camStatus.textContent.replace('Câmera: ','')+'); o mapa continua sem a imagem de fundo.'});
+  camDesejada=true;abrirCamera();
+  clearTimeout(fusao.vigia);
+  fusao.vigia=setTimeout(()=>{if(sensorTrackingActive&&sensorHeadingStart===null)trocarParaGps('Os sensores de direção não responderam.')},8000);
   return;
  }
- /* Sensores incompletos: o GPS assume sozinho. */
+ /* Sensores incompletos: o GPS ou a localização assume sozinho. */
  try{AndroidWifi.stopMotionTracking()}catch(e){}
  sensorTrackingActive=false;gpsApoioOn=false;
  if(gpsOk){
-  gpsOrigin=null;gpsLast=null;gpsPath=[];gpsHeadingOffset=null;gpsHeadingSmooth=null;gpsFiltered=null;gpsLastElapsed=0;gpsLastFixAt=0;gpsRawWindow=[];gpsMotionCandidate=null;gpsMotionCount=0;gpsMoving=false;gpsActive=true;
-  $('gpsInfo').textContent='Sensores de movimento incompletos ('+sensorInfo+') Usando só o GPS. Dentro de casa a precisão é limitada.';
-  $('camstatus').textContent='Somente GPS';$('camstatus').className='';
+  gpsApoioOn=true;
+  $('gpsInfo').textContent='Sensores de movimento incompletos ('+sensorInfo+') Usando só o GPS/localização. '+gpsRes+' Dentro de casa a precisão é limitada.';
   camDesejada=true;abrirCamera();
   return;
  }
@@ -581,7 +616,7 @@ $('gpsStart').onclick=()=>{
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;
 };
 $('gpsStop').onclick=()=>{
- gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;camDesejada=false;pararCamera();
+ gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;clearTimeout(fusao.vigia);
  try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking()}catch(e){}
  $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas.';
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
@@ -596,5 +631,5 @@ window.onAppResume=()=>{
  if(camDesejada)abrirCamera();
 };
 document.addEventListener('visibilitychange',()=>{document.hidden?window.onAppPause():window.onAppResume()});
-atualizar();setInterval(()=>{atualizar();if(!sensorTrackingActive)coletar()},350);addEventListener('resize',()=>{draw();grafico()});
+atualizar();setInterval(()=>{atualizar();if(!sensorTrackingActive)coletar();statusMapa()},350);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>

@@ -48,6 +48,9 @@ class MainActivity : Activity() {
     private var arHandler: Handler? = null
     private var arInstallRequested = false
     private var arLoop: Runnable? = null
+    private var motionHandler: Handler? = null
+    private var motionCheck: Runnable? = null
+    private var pendingCamera: PermissionRequest? = null
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             val bearing = if (location.hasBearing()) location.bearing else -1f
@@ -56,7 +59,7 @@ class MainActivity : Activity() {
             val bearingAccuracy = if (Build.VERSION.SDK_INT >= 26 && location.hasBearingAccuracy()) location.bearingAccuracyDegrees else -1f
             val elapsed = location.elapsedRealtimeNanos
             val mock = if (Build.VERSION.SDK_INT >= 31) location.isMock else location.isFromMockProvider
-            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},$speed,$bearing,${location.hasBearing()},$speedAccuracy,$bearingAccuracy,$elapsed,$mock);"
+            val js = "window.onGpsFix && window.onGpsFix(${location.latitude},${location.longitude},${location.accuracy},$speed,$bearing,${location.hasBearing()},$speedAccuracy,$bearingAccuracy,$elapsed,$mock,'${location.provider ?: ""}');"
             runOnUiThread { webView?.evaluateJavascript(js, null) }
         }
         @Deprecated("Deprecated in Android") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -78,8 +81,14 @@ class MainActivity : Activity() {
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
-                    val cameraGranted = checkSelfPermission(Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    if (cameraGranted && request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else request.deny()
+                    if (!request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) { request.deny(); return@runOnUiThread }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    } else {
+                        pendingCamera?.deny()
+                        pendingCamera = request
+                        requestPermissions(arrayOf(Manifest.permission.CAMERA), 3)
+                    }
                 }
             }
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
@@ -96,12 +105,23 @@ class MainActivity : Activity() {
         // O Android exige a permissão de localização para informar o nome da rede e listar redes próximas.
         // O app não usa o GPS para posicionar nada.
         requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.ACTIVITY_RECOGNITION), 1)
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACTIVITY_RECOGNITION), 1)
     }
 
     override fun onResume() { super.onResume(); webView?.onResume(); notifyJs("window.onAppResume && window.onAppResume()") }
     override fun onPause() { notifyJs("window.onAppPause && window.onAppPause()"); stopGps(); stopMotionSensors(); stopArCore(); webView?.onPause(); super.onPause() }
     override fun onDestroy() { stopGps(); stopArCore(); super.onDestroy() }
+
+    /** A câmera é pedida só quando o mapa é aberto; a resposta libera ou nega o vídeo no WebView. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 3) {
+            val ok = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val req = pendingCamera
+            pendingCamera = null
+            if (ok) req?.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else req?.deny()
+        }
+    }
 
     /** Inicia rastreamento espacial opcional. O app continua funcional sem ARCore. */
     private fun startArCore() {
@@ -157,7 +177,7 @@ class MainActivity : Activity() {
     }
 
 
-    /** Direção: bússola + giroscópio combinados. Passos: detector, contador ou acelerômetro (nesta ordem). */
+    /** Direção: bússola + giroscópio (ou bússola + acelerômetro). Passos: detector, contador ou acelerômetro. */
     private fun startMotionSensors(): String {
         val manager = sensorManager ?: (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
         sensorManager = manager
@@ -166,13 +186,21 @@ class MainActivity : Activity() {
         val step = manager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
         val counter = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
         val accel = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val magnetic = manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
         val recognitionGranted = Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         stopMotionSensors()
+        val magAccel = rotation == null && game == null && accel != null && magnetic != null
+        val absolute = rotation != null || magAccel
         var lastCount = -1f
-        val absolute = rotation != null
         val listener = object : SensorEventListener {
             var useAccel = false
+            var autoAccel = false
+            var detectorSteps = 0
             private val matrix = FloatArray(9)
+            private val gravity = FloatArray(3)
+            private val geo = FloatArray(3)
+            private var haveGravity = false
+            private var haveGeo = false
             private var rotDeg: Float? = null
             private var gameDeg: Float? = null
             private var offset: Float? = null
@@ -186,13 +214,16 @@ class MainActivity : Activity() {
             private fun wrap(a: Float): Float { var d = a % 360f; if (d > 180f) d -= 360f; if (d <= -180f) d += 360f; return d }
             private fun norm(a: Float): Float { var d = a % 360f; if (d < 0f) d += 360f; return d }
 
-            /** Direção para onde o celular aponta, tanto deitado (topo) quanto em pé (câmera traseira). */
+            /** Direção para onde o celular aponta, deitado (topo) ou em pé (câmera traseira). */
+            private fun azimuthMatrix(m: FloatArray): Float {
+                val flat = Math.abs(m[8]) > 0.7f
+                val east = if (flat) m[1] else -m[2]
+                val north = if (flat) m[4] else -m[5]
+                return Math.toDegrees(Math.atan2(east.toDouble(), north.toDouble())).toFloat()
+            }
             private fun azimuth(values: FloatArray): Float {
                 SensorManager.getRotationMatrixFromVector(matrix, values)
-                val flat = Math.abs(matrix[8]) > 0.7f
-                val east = if (flat) matrix[1] else -matrix[2]
-                val north = if (flat) matrix[4] else -matrix[5]
-                return Math.toDegrees(Math.atan2(east.toDouble(), north.toDouble())).toFloat()
+                return azimuthMatrix(matrix)
             }
 
             /** O giroscópio dá direção estável; a bússola corrige a deriva aos poucos. */
@@ -214,6 +245,10 @@ class MainActivity : Activity() {
                 notifyJs("window.onMotionSensor && window.onMotionSensor(${Math.toRadians(h.toDouble())},0,true,$absolute)")
             }
 
+            private fun lowPass(target: FloatArray, values: FloatArray, first: Boolean) {
+                for (i in 0 until 3) target[i] = if (first) values[i] else 0.8f * target[i] + 0.2f * values[i]
+            }
+
             private fun accelStep(event: SensorEvent) {
                 val x = event.values[0]; val y = event.values[1]; val z = event.values[2]
                 val m = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat()
@@ -227,19 +262,40 @@ class MainActivity : Activity() {
                 prev2 = prev; prev = smooth
             }
 
+            /** Quando o sensor de passos do aparelho funciona, o acelerômetro de reserva é desligado. */
+            private fun hardwareStep() {
+                detectorSteps++
+                if (autoAccel && useAccel) {
+                    useAccel = false
+                    autoAccel = false
+                    if (!magAccel && accel != null) manager.unregisterListener(this, accel)
+                }
+            }
+
             override fun onSensorChanged(event: SensorEvent) {
                 when (event.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> { rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
                     Sensor.TYPE_GAME_ROTATION_VECTOR -> { gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
-                    Sensor.TYPE_STEP_DETECTOR -> notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
+                    Sensor.TYPE_STEP_DETECTOR -> { hardwareStep(); notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)") }
                     Sensor.TYPE_STEP_COUNTER -> {
                         val count = event.values[0]
                         if (lastCount >= 0f && count > lastCount) {
+                            hardwareStep()
                             repeat((count - lastCount).toInt().coerceAtMost(5)) { notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)") }
                         }
                         lastCount = count
                     }
-                    Sensor.TYPE_ACCELEROMETER -> if (useAccel) accelStep(event)
+                    Sensor.TYPE_ACCELEROMETER -> {
+                        if (magAccel) { lowPass(gravity, event.values, !haveGravity); haveGravity = true }
+                        if (useAccel) accelStep(event)
+                    }
+                    Sensor.TYPE_MAGNETIC_FIELD -> if (magAccel) {
+                        lowPass(geo, event.values, !haveGeo); haveGeo = true
+                        if (haveGravity) {
+                            val r = FloatArray(9)
+                            if (SensorManager.getRotationMatrix(r, null, gravity, geo)) { rotDeg = azimuthMatrix(r); emitHeading() }
+                        }
+                    }
                 }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -247,17 +303,40 @@ class MainActivity : Activity() {
         var headingReady = false
         if (rotation != null && manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)) headingReady = true
         if (game != null && manager.registerListener(listener, game, SensorManager.SENSOR_DELAY_GAME)) headingReady = true
+        if (magAccel) {
+            val a = manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
+            val m = manager.registerListener(listener, magnetic, SensorManager.SENSOR_DELAY_GAME)
+            if (a && m) headingReady = true
+        }
         var stepSource = "nenhum"
         if (recognitionGranted && step != null && manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL)) stepSource = "detector de passos"
         else if (recognitionGranted && counter != null && manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL)) stepSource = "contador de passos"
-        else if (accel != null && manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)) { listener.useAccel = true; stepSource = "acelerômetro" }
+        else if (accel != null && (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME))) { listener.useAccel = true; stepSource = "acelerômetro" }
         val stepsReady = stepSource != "nenhum"
         if (headingReady || stepsReady) motionListener = listener
-        val headingInfo = if (!headingReady) "sem sensor de direção" else if (absolute) "bússola + giroscópio" else "giroscópio"
+        // Alguns aparelhos têm o detector de passos mas ele não responde: liga o acelerômetro de reserva.
+        if (stepSource != "acelerômetro" && accel != null && motionListener === listener) {
+            val handler = Handler(Looper.getMainLooper())
+            val check = object : Runnable {
+                override fun run() {
+                    if (motionListener !== listener) return
+                    if (listener.detectorSteps == 0 && !listener.useAccel) {
+                        if (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)) { listener.useAccel = true; listener.autoAccel = true }
+                    }
+                    handler.postDelayed(this, 6000L)
+                }
+            }
+            motionHandler = handler
+            motionCheck = check
+            handler.postDelayed(check, 6000L)
+        }
+        val headingInfo = if (!headingReady) "sem sensor de direção" else if (magAccel) "bússola" else if (absolute) "bússola + giroscópio" else "giroscópio"
         return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. Direção: $headingInfo. Passos: $stepSource."
     }
 
     private fun stopMotionSensors() {
+        try { motionCheck?.let { motionHandler?.removeCallbacks(it) } } catch (_: Exception) { }
+        motionCheck = null
         try { motionListener?.let { sensorManager?.unregisterListener(it) } } catch (_: Exception) { }
         motionListener = null
     }
@@ -275,14 +354,27 @@ class MainActivity : Activity() {
         arHandler = null
     }
 
+    /** GPS e localização por rede (Wi-Fi e antenas) juntos: o que estiver disponível alimenta o mapa. */
     private fun startGps(): String {
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return "Permita o acesso à localização precisa."
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) return "Permita o acesso à localização."
         return try {
-            locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            if (!locationManager!!.isProviderEnabled(LocationManager.GPS_PROVIDER)) return "Ative a localização/GPS do celular."
-            locationManager!!.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, gpsListener, Looper.getMainLooper())
+            val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            locationManager = lm
+            stopGps()
+            val fontes = ArrayList<String>()
+            if (fine && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, gpsListener, Looper.getMainLooper())
+                fontes.add("GPS")
+            }
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 0f, gpsListener, Looper.getMainLooper())
+                fontes.add("localização por rede")
+            }
+            if (fontes.isEmpty()) return "Ative a localização/GPS do celular."
             tracking = true
-            "Rastreamento GPS iniciado. Caminhe normalmente; a precisão aparece no mapa."
+            "Rastreamento iniciado (" + fontes.joinToString(" + ") + ")."
         } catch (e: Exception) { "Não foi possível iniciar o GPS: ${e.message ?: "erro desconhecido"}" }
     }
     private fun stopGps() { try { if (tracking) locationManager?.removeUpdates(gpsListener) } catch (_: Exception) {}; tracking = false }
@@ -317,6 +409,7 @@ class MainActivity : Activity() {
 
     inner class Ponte {
         @JavascriptInterface fun openSpeedTest() { runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.minhaconexao.com.br/"))) } catch (_: Exception) { } } }
+        @JavascriptInterface fun openAppSettings() { runOnUiThread { try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) { } } }
         @JavascriptInterface fun startTracking(): String = startGps()
         @JavascriptInterface fun startMotionTracking(): String = startMotionSensors()
         @JavascriptInterface fun stopMotionTracking(): String { stopMotionSensors(); return "Sensores encerrados." }
