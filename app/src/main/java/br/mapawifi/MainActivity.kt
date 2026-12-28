@@ -256,11 +256,11 @@ class MainActivity : Activity() {
                 grav = 0.9f * grav + 0.1f * m
                 smooth = 0.5f * smooth + 0.5f * (m - grav)
                 val t = event.timestamp / 1_000_000L
-                if (armed && smooth > 1.1f && t - lastStepMs > 280) {
+                if (armed && smooth > 0.6f && t - lastStepMs > 250) {
                     armed = false
                     lastStepMs = t
                     notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
-                } else if (!armed && smooth < 0.2f) armed = true
+                } else if (!armed && smooth < 0.15f) armed = true
             }
 
             /** Quando o sensor de passos do aparelho funciona, o acelerômetro de reserva é desligado. */

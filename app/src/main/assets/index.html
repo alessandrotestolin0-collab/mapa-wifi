@@ -523,10 +523,9 @@ function gpsApoio(lat,lon,acc){
  const erro=Math.hypot(g.x-visualPos.x,g.y-visualPos.y)/GPS_MAP_SCALE;
  const semPassos=now-sensorLastStepAt>3500,bussola=sensorAbs&&now-sensorHeadingAt<3000;
  fusao.ajuste=false;
- if(!semPassos&&bussola&&acc<=15){
-  const w=acc<=5?.12:acc<=10?.07:.035;
-  visualPos=limitar(visualPos.x+(g.x-visualPos.x)*w,visualPos.y+(g.y-visualPos.y)*w);fusao.ajuste=true;fusao.parado=0;
- }else if(semPassos&&acc<=25&&erro>Math.max(4,acc)){
+ /* Sensores mandam no desenho; o GPS só corrige a deriva bem devagar, em segundo plano. */
+ if(bussola&&acc<=6&&!semPassos){visualPos=limitar(visualPos.x+(g.x-visualPos.x)*.012,visualPos.y+(g.y-visualPos.y)*.012);fusao.ajuste=true}
+ else if(sensorHeadingStart===null&&semPassos&&acc<=25&&erro>Math.max(4,acc)){
   if(++fusao.parado>=2){const p=limitar(visualPos.x+(g.x-visualPos.x)*.35,visualPos.y+(g.y-visualPos.y)*.35);registrarAmostra('gps',p.x,p.y);fusao.ajuste=true}
  }else fusao.parado=0;
  $('gpsInfo').textContent=textoFusao();
