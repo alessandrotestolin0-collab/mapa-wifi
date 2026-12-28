@@ -540,7 +540,10 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute)=>{
   if(now-sensorLastStepAt<200)return;
   if(sensorHeadingStart===null||now-sensorHeadingAt>3000){$('gpsInfo').textContent='Passo detectado, mas sem leitura de direção. '+(gpsApoioOn?'O GPS assume o trajeto.':'Gire o celular devagar.');return}
   sensorLastStepAt=now;sensorStepCount++;
-  const d=passoM()*GPS_MAP_SCALE,p=limitar(visualPos.x+Math.sin(sensorHeading)*d,visualPos.y-Math.cos(sensorHeading)*d);
+  /* Passo proporcional ao ritmo: andar mais rápido alonga a passada, mais devagar encurta. */
+  const iv=now-(fusao.ultPasso||0);fusao.ultPasso=now;fusao.ivs=fusao.ivs||[];if(iv>250&&iv<1300){fusao.ivs.push(iv);if(fusao.ivs.length>5)fusao.ivs.shift()}else fusao.ivs=[];
+  let fator=1;if(fusao.ivs.length>=3){const f=1000/(fusao.ivs.reduce((u,v)=>u+v,0)/fusao.ivs.length);fator=Math.max(.75,Math.min(1.25,1+.45*(f-1.8)))}
+  const d=passoM()*fator*GPS_MAP_SCALE,hd=sensorHeading,p=limitar(visualPos.x+Math.sin(hd)*d,visualPos.y-Math.cos(hd)*d);
   if(fusao.calib.ult)fusao.calib.n++;
   registrarAmostra('sensor',p.x,p.y);
   $('gpsInfo').textContent=textoFusao();

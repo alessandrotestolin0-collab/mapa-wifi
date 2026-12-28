@@ -250,17 +250,25 @@ class MainActivity : Activity() {
             }
 
             private var armed = true
+            private var peak = 0f
+            private var peakAvg = 1.5f
             private fun accelStep(event: SensorEvent) {
                 val x = event.values[0]; val y = event.values[1]; val z = event.values[2]
                 val m = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat()
                 grav = 0.9f * grav + 0.1f * m
                 smooth = 0.5f * smooth + 0.5f * (m - grav)
                 val t = event.timestamp / 1_000_000L
-                if (armed && smooth > 0.6f && t - lastStepMs > 250) {
-                    armed = false
-                    lastStepMs = t
-                    notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
-                } else if (!armed && smooth < 0.15f) armed = true
+                // Limite adaptado ao jeito de andar de cada pessoa (metade da média dos últimos picos).
+                val limit = (0.5f * peakAvg).coerceIn(0.5f, 1.4f)
+                if (armed) {
+                    if (smooth > limit && t - lastStepMs > 250) {
+                        armed = false; peak = smooth; lastStepMs = t
+                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
+                    }
+                } else {
+                    if (smooth > peak) peak = smooth
+                    if (smooth < 0.15f) { armed = true; peakAvg = 0.7f * peakAvg + 0.3f * peak.coerceIn(0.8f, 4f) }
+                }
             }
 
             /** Quando o sensor de passos do aparelho funciona, o acelerômetro de reserva é desligado. */
