@@ -249,17 +249,18 @@ class MainActivity : Activity() {
                 for (i in 0 until 3) target[i] = if (first) values[i] else 0.8f * target[i] + 0.2f * values[i]
             }
 
+            private var armed = true
             private fun accelStep(event: SensorEvent) {
                 val x = event.values[0]; val y = event.values[1]; val z = event.values[2]
                 val m = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat()
-                grav = 0.98f * grav + 0.02f * m
-                smooth = 0.6f * smooth + 0.4f * (m - grav)
+                grav = 0.9f * grav + 0.1f * m
+                smooth = 0.5f * smooth + 0.5f * (m - grav)
                 val t = event.timestamp / 1_000_000L
-                if (prev > prev2 && prev >= smooth && prev > 1.4f && t - lastStepMs > 320) {
+                if (armed && smooth > 1.1f && t - lastStepMs > 280) {
+                    armed = false
                     lastStepMs = t
                     notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
-                }
-                prev2 = prev; prev = smooth
+                } else if (!armed && smooth < 0.2f) armed = true
             }
 
             /** Quando o sensor de passos do aparelho funciona, o acelerômetro de reserva é desligado. */
@@ -276,15 +277,8 @@ class MainActivity : Activity() {
                 when (event.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> { rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
                     Sensor.TYPE_GAME_ROTATION_VECTOR -> { gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
-                    Sensor.TYPE_STEP_DETECTOR -> { hardwareStep(); notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)") }
-                    Sensor.TYPE_STEP_COUNTER -> {
-                        val count = event.values[0]
-                        if (lastCount >= 0f && count > lastCount) {
-                            hardwareStep()
-                            repeat((count - lastCount).toInt().coerceAtMost(5)) { notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)") }
-                        }
-                        lastCount = count
-                    }
+                    Sensor.TYPE_STEP_DETECTOR -> { }
+                    Sensor.TYPE_STEP_COUNTER -> { }
                     Sensor.TYPE_ACCELEROMETER -> {
                         if (magAccel) { lowPass(gravity, event.values, !haveGravity); haveGravity = true }
                         if (useAccel) accelStep(event)
@@ -309,27 +303,11 @@ class MainActivity : Activity() {
             if (a && m) headingReady = true
         }
         var stepSource = "nenhum"
-        if (recognitionGranted && step != null && manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_NORMAL)) stepSource = "detector de passos"
-        else if (recognitionGranted && counter != null && manager.registerListener(listener, counter, SensorManager.SENSOR_DELAY_NORMAL)) stepSource = "contador de passos"
-        else if (accel != null && (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME))) { listener.useAccel = true; stepSource = "acelerômetro" }
+        // O acelerômetro responde na hora; o sensor de passos do sistema chega com atraso de segundos.
+        if (accel != null && (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME))) { listener.useAccel = true; stepSource = "acelerômetro (imediato)" }
+        else if (recognitionGranted && step != null && manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_FASTEST)) stepSource = "detector de passos"
         val stepsReady = stepSource != "nenhum"
         if (headingReady || stepsReady) motionListener = listener
-        // Alguns aparelhos têm o detector de passos mas ele não responde: liga o acelerômetro de reserva.
-        if (stepSource != "acelerômetro" && accel != null && motionListener === listener) {
-            val handler = Handler(Looper.getMainLooper())
-            val check = object : Runnable {
-                override fun run() {
-                    if (motionListener !== listener) return
-                    if (listener.detectorSteps == 0 && !listener.useAccel) {
-                        if (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)) { listener.useAccel = true; listener.autoAccel = true }
-                    }
-                    handler.postDelayed(this, 6000L)
-                }
-            }
-            motionHandler = handler
-            motionCheck = check
-            handler.postDelayed(check, 6000L)
-        }
         val headingInfo = if (!headingReady) "sem sensor de direção" else if (magAccel) "bússola" else if (absolute) "bússola + giroscópio" else "giroscópio"
         return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. Direção: $headingInfo. Passos: $stepSource."
     }

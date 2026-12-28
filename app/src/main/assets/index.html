@@ -538,7 +538,7 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute)=>{
   sensorHeading=yaw;sensorAbs=!!absolute;sensorHeadingAt=now;if(sensorHeadingStart===null)sensorHeadingStart=yaw;
  }
  if(stepEvent===1){
-  if(now-sensorLastStepAt<220)return;
+  if(now-sensorLastStepAt<200)return;
   if(sensorHeadingStart===null||now-sensorHeadingAt>3000){$('gpsInfo').textContent='Passo detectado, mas sem leitura de direção. '+(gpsApoioOn?'O GPS assume o trajeto.':'Gire o celular devagar.');return}
   sensorLastStepAt=now;sensorStepCount++;
   const d=passoM()*GPS_MAP_SCALE,p=limitar(visualPos.x+Math.sin(sensorHeading)*d,visualPos.y-Math.cos(sensorHeading)*d);
