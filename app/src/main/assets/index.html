@@ -14,7 +14,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .esc{display:grid;grid-template-columns:14px 66px 1fr;gap:6px 10px;align-items:center;font-size:13px}.esc i{width:14px;height:14px;border-radius:4px}
 #tmapa{padding:0;gap:0;overflow:hidden}
 #c{touch-action:none}#tmapa #area{background:#05070c}
-#escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#08101c;background:linear-gradient(90deg,#dc2626,#f97316 25%,#eab308 50%,#a3c943 75%,#16a34a)}
+#escala{display:flex;justify-content:space-between;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000b;background:linear-gradient(90deg,#991b1b,#dc2626 25%,#f97316 47.5%,#eab308 65%,#84cc16 82.5%,#16a34a)}
 #folha{position:fixed;left:0;right:0;bottom:0;background:#141d30;border-radius:20px 20px 0 0;padding:18px 16px;z-index:4;box-shadow:0 -10px 30px #000a}#nome{width:100%;font:600 18px system-ui;padding:12px;border-radius:12px;border:1px solid #33466b;background:#0b1220;color:#fff}
 #sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#sug button{flex:none;padding:8px 12px}#resumo td{padding:8px 4px;border-top:1px solid #22304b}
 #area{flex:1 0 58vh;height:58vh;min-height:440px;position:relative;background:#05070c;overflow:hidden}#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;border:0;border-radius:0;z-index:0;opacity:1;transform:none}#c{position:absolute;inset:0;width:100%;height:100%;background:transparent;z-index:1}
@@ -54,7 +54,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 </section>
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
-<div class="pe"><div id="escala"><b>dBm</b><span>≤-80</span><span>-73</span><span>-68</span><span>-61</span><span>≥-60</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
+<div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button></div>
 <div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Tamanho do passo (cm). O GPS ajusta sozinho.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
@@ -79,7 +79,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <script>
 const $=id=>document.getElementById(id);
 $('startSpeedTest').onclick=()=>{try{AndroidWifi.openSpeedTest()}catch(e){msg('Não foi possível abrir o teste de velocidade.')}};
-const F=[[-60,'#16a34a','Excelente','Sinal excelente.'],[-67,'#a3c943','Bom','Sinal bom.'],[-72,'#eab308','Regular','Sinal razoável.'],[-80,'#f97316','Fraco','Sinal fraco.'],[-999,'#dc2626','Muito ruim','Sinal muito fraco ou instável.']];
+const F=[[-57,'#16a34a','Excelente','Sinal excelente.'],[-64,'#eab308','Bom','Sinal bom.'],[-71,'#f97316','Limite funcional','Sinal no limite do funcional (-71 dBm).'],[-80,'#dc2626','Ruim','Sinal ruim, abaixo do limite de -71 dBm.'],[-999,'#991b1b','Muito ruim','Sinal muito ruim ou instável.']];
 const faixa=v=>F.find(f=>v>=f[0]),pct=v=>Math.max(0,Math.min(100,Math.round((v+90)*100/50)));
 let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='trajeto',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
 const ler=()=>{try{return JSON.parse(window.AndroidWifi.read())}catch(e){return null}};
@@ -97,9 +97,10 @@ function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi);
  hist.push(atual);if(hist.length>60)hist.shift();const ok=hist.filter(v=>v!==null);$('media').textContent=ok.length?media(ok)+' dBm':'--';
  $('vivo').textContent=l?`● ${l.rssi} dBm · ${f[2]}`:'● Sem Wi-Fi';$('vivo').style.color=f?f[1]:'#e23b32';
  grafico()}
+/* Escala fixa por dBm real: -71 = laranja (limite funcional); mais forte: amarelo e verde; mais fraco: vermelho e vermelho escuro. */
 function cor(v){
- const stops=[[-90,[220,38,38]],[-80,[249,115,22]],[-72,[234,179,8]],[-67,[163,201,67]],[-60,[22,163,74]]];
- if(v<=-90)return stops[0][1];if(v>=-60)return stops[4][1];
+ const stops=[[-90,[153,27,27]],[-80,[220,38,38]],[-71,[249,115,22]],[-64,[234,179,8]],[-57,[132,204,22]],[-50,[22,163,74]]];
+ if(!(v>-90))return stops[0][1];if(v>=-50)return stops[5][1];
  for(let i=0;i<stops.length-1;i++){const [v1,c1]=stops[i],[v2,c2]=stops[i+1];if(v>=v1&&v<=v2){const t=(v-v1)/(v2-v1);return c1.map((c,j)=>Math.round(c+(c2[j]-c)*t))}}
  return [22,163,74];
 }
