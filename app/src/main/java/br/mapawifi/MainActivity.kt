@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private var pendingCamera: PermissionRequest? = null
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
+            if (!location.hasAccuracy() || SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos > 8_000_000_000L) return
             val bearing = if (location.hasBearing()) location.bearing else -1f
             val speed = if (location.hasSpeed()) location.speed else 0f
             val speedAccuracy = if (Build.VERSION.SDK_INT >= 26 && location.hasSpeedAccuracy()) location.speedAccuracyMetersPerSecond else -1f
@@ -285,7 +286,7 @@ class MainActivity : Activity() {
                 when (event.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> { rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
                     Sensor.TYPE_GAME_ROTATION_VECTOR -> { gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
-                    Sensor.TYPE_STEP_DETECTOR -> { }
+                    Sensor.TYPE_STEP_DETECTOR -> notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
                     Sensor.TYPE_STEP_COUNTER -> { }
                     Sensor.TYPE_ACCELEROMETER -> {
                         if (magAccel) { lowPass(gravity, event.values, !haveGravity); haveGravity = true }
@@ -315,7 +316,7 @@ class MainActivity : Activity() {
         if (accel != null && (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME))) { listener.useAccel = true; stepSource = "acelerômetro (imediato)" }
         else if (recognitionGranted && step != null && manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_FASTEST)) stepSource = "detector de passos"
         val stepsReady = stepSource != "nenhum"
-        if (headingReady || stepsReady) motionListener = listener
+        if (headingReady || stepsReady) motionListener = listener else manager.unregisterListener(listener)
         val headingInfo = if (!headingReady) "sem sensor de direção" else if (magAccel) "bússola" else if (absolute) "bússola + giroscópio" else "giroscópio"
         return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. Direção: $headingInfo. Passos: $stepSource."
     }
@@ -428,9 +429,11 @@ class MainActivity : Activity() {
             try {
                 val agora = SystemClock.elapsedRealtimeNanos()
                 for (r in wifi.scanResults ?: emptyList()) {
+                    if (r.level !in -126..-1) continue
                     val idade = ((agora - r.timestamp * 1000L).coerceAtLeast(0L) / 1_000_000_000L)
                     lista.put(JSONObject()
                         .put("ssid", r.SSID?.takeIf { it.isNotBlank() } ?: "(rede oculta)")
+                        .put("bssid", r.BSSID ?: "")
                         .put("frequency", r.frequency)
                         .put("rssi", r.level)
                         .put("channelWidthMhz", when (r.channelWidth) {
@@ -446,7 +449,7 @@ class MainActivity : Activity() {
                         .put("ageSeconds", idade)
                         .put("capabilities", r.capabilities ?: ""))
                 }
-            } catch (_: SecurityException) { }
+            } catch (_: Exception) { return "null" }
             return lista.toString()
         }
 
@@ -454,12 +457,14 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         @JavascriptInterface
         fun read(): String {
+            try {
             val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             val info = wifi.connectionInfo ?: return "null"
-            if (info.rssi <= -127 || info.rssi >= 0) return "null"
+            if (!wifi.isWifiEnabled || info.supplicantState != android.net.wifi.SupplicantState.COMPLETED || info.rssi <= -127 || info.rssi >= 0) return "null"
             val nome = info.ssid.trim('"').takeUnless { it == "<unknown ssid>" } ?: "Rede Wi-Fi"
             return JSONObject().put("rssi", info.rssi).put("ssid", nome)
-                .put("freq", info.frequency).put("speed", info.linkSpeed).toString()
+                .put("bssid", info.bssid ?: "").put("freq", info.frequency).put("speed", info.linkSpeed).toString()
+            } catch (_: Exception) { return "null" }
         }
     }
 }
