@@ -1,5 +1,5 @@
 const html=require("fs").readFileSync("app/src/main/assets/index.html","utf8");
-if(html.includes('id="retorno"')||html.includes('passoGuiado'))throw Error('Retorno guiado presente');
+if(html.includes('id="alinhar"')||html.includes('id="retorno"')||html.includes('passoGuiado'))throw Error('Retorno guiado presente');
 const run=new Function(`let clock=100000,Date={now:()=>clock},els={},noop=()=>{},ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop}),saved;
 function el(){return {style:{},dataset:{},children:[],addEventListener:noop,setAttribute:noop,append:noop,getContext:()=>ctx,clientWidth:350,clientHeight:450,hidden:true,value:'',blur:noop,getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture:noop}}
 let document={addEventListener:noop,getElementById:id=>els[id]??=el(),querySelectorAll:()=>[],createElement:el},window={},devicePixelRatio=1,addEventListener=noop,setInterval=noop,clearTimeout=noop,localStorage={getItem:()=>null,setItem:(k,v)=>saved=v};
@@ -171,7 +171,7 @@ ctx.moveTo=(x,y)=>{if(x===0&&y===-22)seta++};
 draw();
 check(pontos===0);
 check(calorVisivel>0&&linha>0&&seta===1);
-$('alinhar').checked=true;$('passoCm').value='70';
+$('passoCm').value='70';
 const pi=Math.PI;
 function andar(h,ms){
  clock+=ms;atualizar();window.onAccelPulse();window.onMotionSensor(h,0,true,true);
@@ -183,7 +183,7 @@ function reiniciar(){
 reiniciar();
 for(let i=0;i<10;i++)andar(0,450);
 check(Math.abs(fusao.dist-7)<.001);
-for(let i=0;i<10;i++)andar(pi+.03,850);
+for(let i=0;i<10;i++)andar(pi,850);
 check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
 check(sensorStepCount===20&&Math.abs(fusao.dist-14)<.001);
 reiniciar();
@@ -199,44 +199,22 @@ for(let i=0;i<6;i++)andar(pi,500);
 check(Math.abs(visualPos.x-500-1.4*GPS_MAP_SCALE)<.001);
 reiniciar();
 andar(0,500);andar(0,500);andar(pi+.45,500);
-check(!volta&&visualPos.x<500);
-reiniciar();$('alinhar').checked=false;
-andar(0,500);andar(0,500);andar(pi+.06,500);
-check(!volta&&visualPos.x<500);
-$('alinhar').checked=true;
-
-reiniciar();
-for(let i=0;i<9;i++)andar(0,500);
-andar(pi-.4,500);andar(pi,500);andar(pi,500);
-check(volta&&Math.abs(visualPos.x-500)<.01);
-for(let i=0;i<6;i++)andar(pi,500);
-check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
+check(visualPos.x<500);
 for(const lado of [-1,1]){
  reiniciar();
- for(let i=0;i<10;i++)andar(0,500);
- for(const a of [.62,1.26,1.88,2.51])andar(a*lado,450);
- for(let i=0;i<10;i++)andar(lado*(pi-.12),650);
- check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
- check(gpsPath.length===25&&pts.length===25&&sensorStepCount===24);
- check(Math.abs(fusao.dist-14)<.001);
- check(gpsPath.slice(15).every((p,i)=>Math.hypot(p.x-gpsPath[9-i].x,p.y-gpsPath[9-i].y)<.01));
- $('alinhar').checked=false;$('alinhar').onchange();
- check(Math.abs(visualPos.x-500)>GPS_MAP_SCALE);
- $('alinhar').checked=true;$('alinhar').onchange();
- check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
+ let x=500,y=600;
+ const passos=[...Array(8).fill(0),.62,1.26,1.88,2.51,...Array(8).fill(pi-.12)];
+ for(const a of passos){
+  const antes=JSON.stringify(gpsPath);
+  andar(a*lado,550);
+  x+=Math.sin(a*lado)*.7*GPS_MAP_SCALE;y-=Math.cos(a*lado)*.7*GPS_MAP_SCALE;
+  check(Math.hypot(visualPos.x-x,visualPos.y-y)<.001);
+  check(JSON.stringify(gpsPath.slice(0,-1))===antes);
+ }
 }
 reiniciar();
-for(let i=0;i<7;i++)andar(0,500);
-for(let i=0;i<5;i++)andar(-pi/2,500);
-for(const a of [-.8,0,.8])andar(a,500);
-for(let i=0;i<5;i++)andar(pi/2+.12,500);
-for(let i=0;i<7;i++)andar(pi-.08,500);
-check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
-reiniciar();
-for(let i=0;i<6;i++)andar(0,500);
-for(const a of [.7,1.5,2.3,pi,pi])andar(a,500);
-const posVolta={...visualPos};
-andar(pi/2,500);
-check(!volta&&visualPos.x>posVolta.x);
+for(let i=0;i<10;i++)andar(0,500);
+for(let i=0;i<10;i++)andar(pi+.03,500);
+check(Math.abs(visualPos.x-(500-7*GPS_MAP_SCALE*Math.sin(.03)))<.001);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});
