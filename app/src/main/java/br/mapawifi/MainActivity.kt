@@ -190,8 +190,8 @@ class MainActivity : Activity() {
         val magnetic = manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
         val recognitionGranted = Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         stopMotionSensors()
-        val magAccel = rotation == null && game == null && accel != null && magnetic != null
-        val absolute = rotation != null || magAccel
+        val magAccel = accel != null && magnetic != null
+        val absolute = rotation != null || (game == null && magAccel)
         var lastCount = -1f
         val listener = object : SensorEventListener {
             var useAccel = false
@@ -204,6 +204,9 @@ class MainActivity : Activity() {
             private var gameDeg: Float? = null
             private var offset: Float? = null
             private var lastSent = 0L
+            private var lastVector = 0L
+            private var lastPulse = 0L
+            private var lastGame = 0L
             private var grav = 9.81f
             private var smooth = 0f
             private var prev = 0f
@@ -237,7 +240,7 @@ class MainActivity : Activity() {
             private fun emitHeading() {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastSent < 80) return
-                val g = gameDeg
+                val g = gameDeg?.takeIf { now - lastGame < 1000L }
                 val o = offset
                 val h = (if (g != null && o != null) norm(g + o) else (rotDeg ?: g)) ?: return
                 lastSent = now
@@ -257,8 +260,12 @@ class MainActivity : Activity() {
                 grav = 0.9f * grav + 0.1f * m
                 smooth = 0.5f * smooth + 0.5f * (m - grav)
                 val t = event.timestamp / 1_000_000L
+                if (t - lastPulse >= 750L) {
+                    lastPulse = t
+                    notifyJs("window.onAccelPulse && window.onAccelPulse()")
+                }
                 // Limite adaptado ao jeito de andar de cada pessoa (metade da média dos últimos picos).
-                val limit = (0.5f * peakAvg).coerceIn(0.8f, 1.6f)
+                val limit = (0.5f * peakAvg).coerceIn(0.5f, 1.4f)
                 if (armed) {
                     if (smooth > limit && t - lastStepMs > 310) {
                         armed = false; peak = smooth; lastStepMs = t
@@ -273,8 +280,8 @@ class MainActivity : Activity() {
             override fun onSensorChanged(event: SensorEvent) {
                 if (SystemClock.elapsedRealtimeNanos() - event.timestamp > 900_000_000L) return
                 when (event.sensor.type) {
-                    Sensor.TYPE_ROTATION_VECTOR -> { rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
-                    Sensor.TYPE_GAME_ROTATION_VECTOR -> { gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
+                    Sensor.TYPE_ROTATION_VECTOR -> { lastVector = SystemClock.elapsedRealtime(); rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
+                    Sensor.TYPE_GAME_ROTATION_VECTOR -> { lastVector = SystemClock.elapsedRealtime(); lastGame = lastVector; gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
                     Sensor.TYPE_STEP_DETECTOR -> notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
                     Sensor.TYPE_STEP_COUNTER -> { }
                     Sensor.TYPE_ACCELEROMETER -> {
@@ -283,7 +290,7 @@ class MainActivity : Activity() {
                     }
                     Sensor.TYPE_MAGNETIC_FIELD -> if (magAccel) {
                         lowPass(geo, event.values, !haveGeo); haveGeo = true
-                        if (haveGravity) {
+                        if (haveGravity && SystemClock.elapsedRealtime() - lastVector > 1200L) {
                             val r = FloatArray(9)
                             if (SensorManager.getRotationMatrix(r, null, gravity, geo)) { rotDeg = azimuthMatrix(r); emitHeading() }
                         }
@@ -295,25 +302,24 @@ class MainActivity : Activity() {
         var headingReady = false
         if (rotation != null && manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)) headingReady = true
         if (game != null && manager.registerListener(listener, game, SensorManager.SENSOR_DELAY_GAME)) headingReady = true
+        val accelReady = accel != null && manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
         if (magAccel) {
-            val a = manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
+            val a = accelReady
             val m = manager.registerListener(listener, magnetic, SensorManager.SENSOR_DELAY_GAME)
             if (a && m) headingReady = true
         }
         var stepSource = "nenhum"
-        // Uma única fonte evita contar o mesmo passo duas vezes.
+        // Mantenha o acelerômetro ativo mesmo se o detector registrar e ficar silencioso.
         val detector = recognitionGranted && step != null && runCatching {
             manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_FASTEST, 0)
         }.getOrDefault(false)
-        if (detector) stepSource = "detector de passos"
-        else if (accel != null && manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)) {
-            listener.useAccel = true
-            stepSource = "acelerômetro com confirmação de cadência"
-        }
+        listener.useAccel = accelReady
+        if (accelReady) stepSource = if (detector) "acelerômetro + detector" else "acelerômetro"
+        else if (detector) stepSource = "detector de passos"
         val stepsReady = stepSource != "nenhum"
         if (headingReady || stepsReady) motionListener = listener else manager.unregisterListener(listener)
         val headingInfo = if (!headingReady) "sem sensor de direção" else if (magAccel) "bússola" else if (absolute) "bússola + giroscópio" else "giroscópio"
-        return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)}. Direção: $headingInfo. Passos: $stepSource."
+        return "MOTION:heading=${headingReady.compareTo(false)};steps=${stepsReady.compareTo(false)};accel=${accelReady.compareTo(false)}. Direção: $headingInfo. Passos: $stepSource."
     }
 
     private fun stopMotionSensors() {
