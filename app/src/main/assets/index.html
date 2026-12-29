@@ -170,14 +170,32 @@ function draw(){const pts=filtrados();const{g,W,H}=tela($('c'));if(!W||!H)return
  const X=v=>ox+v*k,Y=v=>oy+v*k;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  const texto=(t,x,y,f)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#000a';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
  const bola=(p,r,c)=>{g.beginPath();g.arc(X(p.x),Y(p.y),r,0,7);g.fillStyle=c;g.fill()};
- for(const p of pts){bola(p,7,'#fff');bola(p,5,'rgb('+cor(p.v)+')')}
- for(const p of gpsPath)if(p.v==null&&!$('filtro').value)bola(p,5,'#94a3b8');
- if(gpsPath.length>1){g.lineCap='round';g.lineJoin='round';g.lineWidth=8;g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=5;for(let i=1;i<gpsPath.length;i++){const a=gpsPath[i-1],b=gpsPath[i],prev=gpsPath[Math.max(0,i-2)],next=gpsPath[Math.min(gpsPath.length-1,i+1)];if($('filtro').value&&banda(b.freq)!==$('filtro').value)continue;if(a.segmento!==b.segmento||Math.hypot(a.x-b.x,a.y-b.y)>GPS_MAP_SCALE*3)continue;g.beginPath();g.moveTo(X(a.x),Y(a.y));g.quadraticCurveTo(X((a.x+b.x)/2),Y((a.y+b.y)/2),X(b.x),Y(b.y));g.strokeStyle=b.v==null||a.v==null?'#94a3b8':'rgb('+cor(b.v)+')';g.stroke();}g.shadowBlur=0;}
+ if(gpsPath.length>1){
+  const segmentos=[];
+  for(let i=1;i<gpsPath.length;i++){
+   const a=gpsPath[i-1],b=gpsPath[i];
+   if($('filtro').value&&banda(b.freq)!==$('filtro').value)continue;
+   if(a.segmento!==b.segmento||Math.hypot(a.x-b.x,a.y-b.y)>GPS_MAP_SCALE*3)continue;
+   segmentos.push({a,b,tinta:b.v==null||a.v==null?'#94a3b8':'rgb('+cor(b.v)+')'});
+  }
+  g.save();g.lineCap='round';g.lineJoin='round';
+  // Um contorno contínuo evita sombras nas junções dos passos.
+  g.beginPath();let fimLinha=null;
+  for(const {a,b} of segmentos){
+   if(fimLinha!==a)g.moveTo(X(a.x),Y(a.y));
+   g.lineTo(X(b.x),Y(b.y));fimLinha=b;
+  }
+  g.lineWidth=10;g.strokeStyle='rgba(0,0,0,.32)';g.stroke();
+  g.lineWidth=8;
+  for(const {a,b,tinta} of segmentos){
+   g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.strokeStyle=tinta;g.stroke()
+  }
+  g.restore()
+ }
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
  if(rota){g.setLineDash([6,5]);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();rota.wp.forEach((w,i)=>i?g.lineTo(X(w.x),Y(w.y)):g.moveTo(X(w.x),Y(w.y)));g.stroke();g.setLineDash([]);const u=rota.wp[rota.wp.length-1];bola(u,11,'#fff');bola(u,7,'#2f7cf6')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
  if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
- for(const p of gpsPath)if(p.source==='inicio'&&(!$('filtro').value||banda(p.freq)===$('filtro').value)){bola(p,6,'#fff');bola(p,4,'#17283c')}
  if(emRota&&vp){const px=X(vp.x),py=Y(vp.y);g.save();g.translate(px,py);
   if(sensorTrackingActive&&!emGps)g.rotate(sensorHeading);
   g.beginPath();if(sensorTrackingActive&&!emGps){g.moveTo(0,-22);g.lineTo(13,12);g.lineTo(0,6);g.lineTo(-13,12);g.closePath()}else g.arc(0,0,11,0,7);

@@ -163,5 +163,12 @@ for(let i=0;i<20;i++){clock+=600;pulse()}
 check(gpsPath.length===antes+1&&!emGps);
 window.onMotionSensor(null,1,false,false,true,true);
 check(gpsPath.length===antes+2);
+let pontos=0,calorVisivel=0,linha=0,seta=0;
+ctx.arc=(x,y,r)=>{if(r<20)pontos++;else calorVisivel++};
+ctx.stroke=()=>{if(ctx.lineWidth===8)linha++};
+ctx.moveTo=(x,y)=>{if(x===0&&y===-22)seta++};
+draw();
+check(pontos===0);
+check(calorVisivel>0&&linha>0&&seta===1);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});
