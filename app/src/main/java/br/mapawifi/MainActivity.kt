@@ -253,23 +253,28 @@ class MainActivity : Activity() {
 
             private var armed = true
             private var peak = 0f
-            private var peakAvg = 1.5f
+            private var peakAvg = 0.9f
+            private var valleyAt = -1000L
+            private var firstAccel = true
             private fun accelStep(event: SensorEvent) {
                 val x = event.values[0]; val y = event.values[1]; val z = event.values[2]
                 val m = Math.sqrt((x * x + y * y + z * z).toDouble()).toFloat()
-                grav = 0.9f * grav + 0.1f * m
+                if (firstAccel) { grav = m; firstAccel = false }
+                grav = 0.94f * grav + 0.06f * m
                 smooth = 0.5f * smooth + 0.5f * (m - grav)
                 val t = event.timestamp / 1_000_000L
                 if (t - lastPulse >= 750L) {
                     lastPulse = t
                     notifyJs("window.onAccelPulse && window.onAccelPulse()")
                 }
-                // Limite adaptado ao jeito de andar de cada pessoa (metade da média dos últimos picos).
-                val limit = (0.5f * peakAvg).coerceIn(0.5f, 1.4f)
+                // Um vale seguido por um pico confirma o impulso dentro do próprio passo.
+                if (smooth < -0.24f) valleyAt = t
+                val cycle = t - valleyAt in 20L..430L
+                val limit = if (cycle) 0.30f else (0.45f * peakAvg).coerceIn(0.36f, 0.80f)
                 if (armed) {
                     if (smooth > limit && t - lastStepMs > 310) {
-                        armed = false; peak = smooth; lastStepMs = t
-                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false,true)")
+                        armed = false; peak = smooth; lastStepMs = t; valleyAt = -1000L
+                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false,true,$cycle)")
                     }
                 } else {
                     if (smooth > peak) peak = smooth

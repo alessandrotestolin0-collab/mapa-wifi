@@ -21,10 +21,13 @@ i<200;
 i++){clock+=350;
 atualizar()}check(hist.length===172);
 
+const inicioTeste=clock;
 $('gpsStart').onclick();
+check(pts.length===1&&gpsPath[0].source==='inicio'&&pts[0].v===-60);
+check(gpsPath[0].t===inicioTeste&&sensorStepCount===0&&fusao.dist===0);
 window.onMotionSensor(0,0,true,true);
 window.onMotionSensor(null,1,false,false);
-check(pts.length===1&&visualPos.y<600);
+check(pts.length===2&&visualPos.y<600);
 
 clock+=6000;
 vigiar();
@@ -32,22 +35,22 @@ check(emGps);
 
 function fix(lat,acc=3){window.onGpsFix(lat,0,acc,0,0,false,0,0,0,false,'gps')}
 fix(1,90);
-check(gpsPath.length===1);
+check(gpsPath.length===2);
 const pos=JSON.stringify(visualPos);
 for(let i=0;i<60;i++){clock+=1000;fix(1+i*.00001)}
-check(JSON.stringify(visualPos)===pos&&gpsPath.length===1);
+check(JSON.stringify(visualPos)===pos&&gpsPath.length===2);
 function gps(lat,v=1.2,err=.2){clock+=1000;atualizar();window.onGpsFix(lat,0,3,v,0,true,err,0,0,false,'gps')}
 gps(1);gps(1.00001);gps(1.00002);
-check(gpsPath.length===2&&pts.length===2);
+check(gpsPath.length===3&&pts.length===3);
 
 window.onMotionSensor(1,0,true,true);
 window.onMotionSensor(null,1,false,false);
-check(!emGps&&pts.length===3);
+check(!emGps&&pts.length===4);
 
 $('gpsStop').onclick();
-check(JSON.parse(saved).pts.length===3);
+check(JSON.parse(saved).pts.length===4);
 $('gpsStart').onclick();
-check(pts.length===3);
+check(pts.length===5);
 
 net.rssi=-127;
 atualizar();
@@ -103,28 +106,28 @@ clock+=16000;
 vigiar();
 check(gpsApoioOn);
 fix(0);
-check(gpsPath.length===0);
-gps(0);gps(.00001);gps(.00002);
 check(gpsPath.length===1);
+gps(0);gps(.00001);gps(.00002);
+check(gpsPath.length===2);
 const repouso=JSON.stringify(visualPos);
 for(let i=0;i<60;i++)gps(.00002+i*.00001,.7,.8);
-check(JSON.stringify(visualPos)===repouso&&gpsPath.length===1);
+check(JSON.stringify(visualPos)===repouso&&gpsPath.length===2);
 $('gpsStop').onclick();
 AndroidWifi.startMotionTracking=()=>'heading=1;steps=1';
 $('gpsStart').onclick();
 const heading=()=>window.onMotionSensor(0,0,true,true);
 const pico=()=>window.onMotionSensor(null,1,false,false,true);
 heading();pico();
-check(gpsPath.length===1);
-clock+=500;heading();pico();
 check(gpsPath.length===3);
+clock+=500;heading();pico();
+check(gpsPath.length===5);
 const parado=JSON.stringify(visualPos);
 for(let i=0;i<90;i++){heading();gps(1+i*.00001);vigiar()}
-check(gpsPath.length===3&&JSON.stringify(visualPos)===parado&&!emGps);
+check(gpsPath.length===5&&JSON.stringify(visualPos)===parado&&!emGps);
 heading();pico();clock+=2000;heading();pico();
-check(gpsPath.length===3);
-clock+=550;heading();pico();
 check(gpsPath.length===5);
+clock+=550;heading();pico();
+check(gpsPath.length===7);
 $('gpsStop').onclick();
 let starts=0,stops=0;
 AndroidWifi.startTracking=()=>{starts++;return 'iniciado'};
@@ -134,17 +137,31 @@ $('gpsStart').onclick();
 check(starts===0&&!emGps);
 const pulse=()=>{window.onAccelPulse();heading();vigiar()};
 for(let i=0;i<20;i++){clock+=800;pulse()}
-check(starts===0&&gpsPath.length===5);
+check(starts===0&&gpsPath.length===8);
 for(let i=0;i<8;i++){clock+=600;pulse();pico()}
-check(gpsPath.length===13);
+check(gpsPath.length===16);
 clock+=400;window.onMotionSensor(null,1,false,false);
-check(gpsPath.length===13);
+check(gpsPath.length===16);
 for(let i=0;i<20;i++){clock+=700;pulse()}
-check(gpsPath.length===13&&!emGps);
+check(gpsPath.length===16&&!emGps);
 clock+=6000;heading();vigiar();check(starts===1&&emGps);
 pulse();check(!emGps&&stops===1);
 net.rssi=-127;atualizar();
 clock+=2000;pulse();pico();clock+=600;pulse();pico();
-check(gpsPath.length===15&&gpsPath[14].v==null);
+check(gpsPath.length===18&&gpsPath[17].v==null);
+$('gpsStop').onclick();
+net.rssi=-53;
+$('gpsStart').onclick();
+check(gpsPath.at(-1).v===-53&&sensorStepCount===0);
+const antes=gpsPath.length;
+window.onMotionSensor(null,1,false,false,true,true);
+clock+=50;heading();
+check(gpsPath.length===antes+1&&sensorStepCount===1);
+clock+=100;window.onMotionSensor(null,1,false,false);
+check(gpsPath.length===antes+1);
+for(let i=0;i<20;i++){clock+=600;pulse()}
+check(gpsPath.length===antes+1&&!emGps);
+window.onMotionSensor(null,1,false,false,true,true);
+check(gpsPath.length===antes+2);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});
