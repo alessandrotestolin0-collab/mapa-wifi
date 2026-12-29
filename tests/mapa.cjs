@@ -170,5 +170,37 @@ ctx.moveTo=(x,y)=>{if(x===0&&y===-22)seta++};
 draw();
 check(pontos===0);
 check(calorVisivel>0&&linha>0&&seta===1);
+$('alinhar').checked=true;$('passoCm').value='70';
+const pi=Math.PI;
+function andar(h,ms){
+ clock+=ms;window.onAccelPulse();window.onMotionSensor(h,0,true,true);
+ window.onMotionSensor(null,1,false,false,true,true)
+}
+function reiniciar(){
+ $('gpsStop').onclick();$('novo').onclick();$('novo').onclick();$('gpsStart').onclick();
+}
+reiniciar();
+for(let i=0;i<10;i++)andar(0,450);
+check(Math.abs(fusao.dist-7)<.001);
+for(let i=0;i<10;i++)andar(pi+.03,850);
+check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
+check(sensorStepCount===20&&Math.abs(fusao.dist-14)<.001);
+reiniciar();
+for(let i=0;i<6;i++)andar(0,550);
+for(let i=0;i<4;i++)andar(pi/2,550);
+for(let i=0;i<4;i++)andar(-pi/2,750);
+for(let i=0;i<6;i++)andar(pi,800);
+check(Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
+reiniciar();
+for(let i=0;i<6;i++)andar(0,500);
+andar(pi/2,500);andar(pi/2,500);
+for(let i=0;i<6;i++)andar(pi,500);
+check(Math.abs(visualPos.x-500-1.4*GPS_MAP_SCALE)<.001);
+reiniciar();
+andar(0,500);andar(0,500);andar(pi+.45,500);
+check(!volta&&visualPos.x<500);
+reiniciar();$('alinhar').checked=false;
+andar(0,500);andar(0,500);andar(pi+.06,500);
+check(!volta&&visualPos.x<500);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});

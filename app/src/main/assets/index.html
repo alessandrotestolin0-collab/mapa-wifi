@@ -56,7 +56,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button><button data-m="comodo">Cômodo</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Tamanho do passo (cm). Ajuste ao seu passo.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><div class="mut" id="saved"></div><label>Exibir mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label>
+<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label><input type="checkbox" id="alinhar" checked> Alinhar retorno próximo à ida (estimativa)</label><div class="mut" id="saved"></div><label>Exibir mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -513,7 +513,7 @@ function statusMapa(){
  if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro?'Câmera: '+camErro:'Abrindo a câmera…');el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
  const a=[];
  a.push(ultimoAvanco&&Date.now()-ultimoAvanco<1400?'Caminhando':'Parado / aguardando movimento');
- if(sensorTrackingActive&&!emGps)a.push(sensorStepCount+' passos',fontePasso||(esperaAccel&&pulso?'acelerômetro ativo':'aguardando passos'),sensorHeadingStart===null?'sem direção':(sensorAbs?'bússola':'giroscópio'));else a.push('GPS/localização');
+ if(sensorTrackingActive&&!emGps)a.push(sensorStepCount+' passos',fontePasso||(esperaAccel&&pulso?'acelerômetro ativo':'aguardando passos'),sensorHeadingStart===null?'sem direção':(sensorAbs?'orientação':'giroscópio'));else a.push('GPS/localização');
  a.push(gpsAccuracy!=null&&fusao.org?'GPS ±'+Math.round(gpsAccuracy)+' m':(gpsApoioOn?'buscando GPS':'GPS em reserva'));
  a.push(cameraStream?'câmera':(camErro?'câmera bloqueada':'sem câmera'));
  el.textContent=a.join(' · ');el.className=sensorTrackingActive&&sensorHeadingStart===null?'erro':'ativo';
@@ -537,7 +537,29 @@ function usarSensores(){
  gpsApoioOn=emGps=false;segmento++;baseGps=anteriorGps=candidato=null;ultimoPico=0;confirmacoes=0;gpsAccuracy=null;
 }
 window.onAccelPulse=()=>{if(gpsActive&&sensorTrackingActive)pulso=Date.now()};
+let volta=null;
+function projetarPasso(pos,hd,d,path,grupo,alinhar){
+ const dx=Math.sin(hd)*d,dy=-Math.cos(hd)*d;
+ const livre=limitar(pos.x+dx,pos.y+dy);
+ if(!alinhar||path.length<3){volta=null;return livre}
+ // Só tente refazer a sequência imediatamente anterior, sem buscar outra linha no mapa.
+ const i=volta?volta.indice:path.length-1;
+ const a=path[i],b=path[i-1];
+ if(!a||!b||a.segmento!==grupo||b.segmento!==grupo||a.source!=='sensor'||!['inicio','sensor'].includes(b.source)){
+  volta=null;return livre
+ }
+ const vx=b.x-a.x,vy=b.y-a.y,l=Math.hypot(vx,vy);
+ const erroX=(volta?.ex||0)+dx-vx,erroY=(volta?.ey||0)+dy-vy;
+ if(l<.9*d||l>1.1*d||dx*vx+dy*vy<.978*l*d||
+    Math.hypot(livre.x-b.x,livre.y-b.y)>.17*GPS_MAP_SCALE||
+    Math.hypot(erroX,erroY)>.35*GPS_MAP_SCALE){
+  volta=null;return livre
+ }
+ volta={indice:i-1,ex:erroX,ey:erroY};
+ return {x:b.x,y:b.y}
+}
 function iniciarFontes(){
+ volta=null;
  if(gpsApoioOn)try{AndroidWifi.stopTracking()}catch(e){}
  gpsApoioOn=emGps=false;pulso=ultimoDetector=0;fontePasso='';
  passoPendente=candidato=null;ultimoPico=ultimoAvanco=0;anteriorGps=null;
@@ -667,13 +689,10 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,c
  function avancar(now,hd){
   ultimoAvanco=now;
   if(emGps){segmento++;emGps=false}baseGps=null;confirmacoes=0;  sensorLastStepAt=now;sensorStepCount++;
-  /* Passo proporcional ao ritmo: andar mais rápido alonga a passada, mais devagar encurta. */
-  const iv=now-(fusao.ultPasso||0);fusao.ultPasso=now;fusao.ivs=fusao.ivs||[];if(iv>250&&iv<1300){fusao.ivs.push(iv);if(fusao.ivs.length>5)fusao.ivs.shift()}else fusao.ivs=[];
-  let fator=1;if(fusao.ivs.length>=3){const f=1000/(fusao.ivs.reduce((u,v)=>u+v,0)/fusao.ivs.length);fator=Math.max(.75,Math.min(1.25,1+.45*(f-1.8)))}
-  const d=passoM()*fator*GPS_MAP_SCALE,p=limitar(visualPos.x+Math.sin(hd)*d,visualPos.y-Math.cos(hd)*d);
-  if(fusao.calib.ult)fusao.calib.n++;
+  const d=passoM()*GPS_MAP_SCALE;
+  const p=projetarPasso(visualPos,hd,d,gpsPath,segmento,$('alinhar').checked);
   registrarAmostra('sensor',p.x,p.y);
-  $('gpsInfo').textContent=textoFusao();
+  $('gpsInfo').textContent=textoFusao()+(volta?' · retorno alinhado':'');
   draw();
  }
 };
