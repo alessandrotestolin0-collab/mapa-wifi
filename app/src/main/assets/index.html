@@ -177,8 +177,8 @@ function draw(){const pts=filtrados();const{g,W,H}=tela($('c'));if(!W||!H)return
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
  if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
  if(emRota&&vp){const px=X(vp.x),py=Y(vp.y);g.save();g.translate(px,py);
-  if(sensorTrackingActive)g.rotate(sensorHeading);
-  g.beginPath();if(sensorTrackingActive){g.moveTo(0,-22);g.lineTo(13,12);g.lineTo(0,6);g.lineTo(-13,12);g.closePath()}else g.arc(0,0,11,0,7);
+  if(sensorTrackingActive&&!emGps)g.rotate(sensorHeading);
+  g.beginPath();if(sensorTrackingActive&&!emGps){g.moveTo(0,-22);g.lineTo(13,12);g.lineTo(0,6);g.lineTo(-13,12);g.closePath()}else g.arc(0,0,11,0,7);
   g.fillStyle='#2f7cf6';g.strokeStyle='#fff';g.lineWidth=3.5;g.stroke();g.fill();g.restore()}
  if(!pts.length&&!gpsPath.length&&!comodos.length&&!foto&&!rot&&!novoRet){g.fillStyle='#fff';g.strokeStyle='#000a';g.lineWidth=4;g.font='700 15px system-ui';const t=emRota?'Caminhe: o primeiro passo desenha o trajeto':'Toque em Iniciar mapa e caminhe pelo ambiente';g.strokeText(t,W/2,H*.82);g.fillText(t,W/2,H*.82)}}
 const ponto=e=>{const r=$('c').getBoundingClientRect();return{x:Math.max(0,Math.min(mundo.w,(e.clientX-r.left-vis.x)/vis.k)),y:Math.max(0,Math.min(mundo.h,(e.clientY-r.top-vis.y)/vis.k))}};
@@ -265,7 +265,7 @@ async function buscarCanais(banda){const token=++busca;
   if(resposta.started)await new Promise(resolve=>setTimeout(resolve,2800));if(token!==busca)return;
   const resultados=JSON.parse(AndroidWifi.scanResults());
   if(!Array.isArray(resultados))throw Error();leiturasCanais[banda]=resultados.filter(r=>canalDaFreq(r.frequency)!==null&&Number.isInteger(r.rssi)&&r.rssi>-127&&r.rssi<0&&(banda===24?r.frequency<2500:r.frequency>=5000));
-
+  renderCanais(banda);
   status.textContent=(resposta.reason||'')+' '+leiturasCanais[banda].length+' rede(s). Pode incluir leituras em cache. Idade indicada no momento da consulta.';
 
  }catch(e){if(token!==busca)return;leiturasCanais[banda]=[];renderCanais(banda);status.textContent='Não foi possível ler as redes. Verifique Wi-Fi, localização e permissões do aplicativo.'}
