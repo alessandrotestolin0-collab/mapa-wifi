@@ -1,24 +1,26 @@
-name: Gerar APK
-on: [push, workflow_dispatch]
+name: Distribuir Mapa Wi-Fi 57
+on:
+  push:
+    branches: [distribuir-apk-57]
 permissions:
+  actions: read
   contents: write
 jobs:
-  apk:
+  publicar:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.10.2" }
-      - run: node tests/mapa.cjs
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: MapaWifi-apk, path: app/build/outputs/apk/debug/app-debug.apk }
-      - name: Publicar o APK para download direto
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Conferir e publicar APK da compilação 152
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk MapaWifi.apk
-          gh release create "v${{ github.run_number }}" MapaWifi.apk --title "Mapa Wi-Fi v${{ github.run_number }}" --notes "Abra no celular e toque em MapaWifi.apk." --latest
+          set -eu
+          gh api repos/$GH_REPO/actions/artifacts/18135423627/zip > pacote.zip
+          echo "d8bc961025f16b22220ce86bb4e08fd022a60159c79e71eca90207fe421c4a0f  pacote.zip" | sha256sum -c -
+          unzip -p pacote.zip app-debug.apk > MapaWifi.apk
+          unzip -tq MapaWifi.apk
+          gh release create v57.0-teste MapaWifi.apk --target f9dd0f26d6d72eec12454c61322623ace157e9bb --prerelease --title "Mapa Wi-Fi 57.0 (teste)" --notes "APK Android de teste, compilação 152. Validação em campo pendente."
+      - name: Validar download público sem autenticação
+        run: |
+          curl -fLsS --retry 5 --retry-all-errors https://github.com/alessandrotestolin0-collab/mapa-wifi/releases/download/v57.0-teste/MapaWifi.apk -o publico.apk
+          cmp MapaWifi.apk publico.apk
