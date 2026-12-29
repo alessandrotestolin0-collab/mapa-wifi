@@ -492,6 +492,7 @@ function statusMapa(){
  const el=$('camstatus');
  if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro?'Câmera: '+camErro:'Abrindo a câmera…');el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
  const a=[];
+ a.push(ultimoAvanco&&Date.now()-ultimoAvanco<1400?'Caminhando':'Parado / aguardando movimento');
  if(sensorTrackingActive&&!emGps)a.push(sensorStepCount+' passos',sensorHeadingStart===null?'sem direção':(sensorAbs?'bússola':'giroscópio'));else a.push('GPS/localização');
  a.push(gpsAccuracy!=null&&fusao.org?'GPS ±'+Math.round(gpsAccuracy)+' m':(gpsApoioOn?'buscando GPS':'sem GPS'));
  a.push(cameraStream?'câmera':(camErro?'câmera bloqueada':'sem câmera'));
@@ -503,7 +504,9 @@ function textoFusao(){
 }
 /* GPS como apoio: calibra o passo, corrige a deriva devagar e assume o trajeto se os sensores pararem. */
 let inicioRota=0,ultimaTentativa=0,ultimoFix=0,baseGps=null,emGps=false,confirmacoes=0,ultimoTeste=0;
+let candidato=null,ultimoPico=0,ultimoAvanco=0,anteriorGps=null;
 function iniciarFontes(){
+ candidato=null;ultimoPico=ultimoAvanco=0;anteriorGps=null;
  inicioRota=ultimaTentativa=Date.now();ultimoTeste=0;sensorHeadingAt=sensorLastStepAt=ultimoFix=0;
  sensorHeadingStart=null;baseGps=null;confirmacoes=0;gpsAccuracy=null;fusao.org=null;fusao.ivs=[];fusao.ultPasso=0;
  let s='',g='';
@@ -518,7 +521,7 @@ function vigiar(){
  if(!gpsActive||document.hidden)return;
  const t=Date.now();
  if(sensorTrackingActive&&t-(sensorHeadingAt||inicioRota)>5000&&!emGps){
-  emGps=true;segmento++;baseGps=null;
+  emGps=true;segmento++;baseGps=anteriorGps=candidato=null;confirmacoes=0;
  }
  if(t-ultimoFix>10000)gpsAccuracy=null;
  if(emGps&&t-(ultimoFix||inicioRota)>8000)$('gpsInfo').textContent='Aguardando posição confiável. Confira a localização ou use Ponto fixo.';
@@ -533,19 +536,29 @@ function vigiar(){
 window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccuracy,elapsed,isMock,provider)=>{
  if(!gpsActive||isMock||![lat,lon,acc].every(Number.isFinite)||acc<=0||acc>20)return;
  const t=Date.now(),fix={lat,lon,acc,t};
- if(provider==='network'&&t-ultimoTeste<6000)return;
- if(provider==='gps')ultimoTeste=t;
+ if(provider!=='gps')return;
  gpsAccuracy=acc;ultimoFix=t;fusao.org=fix;
- if(!baseGps||t-baseGps.t>30000||t-(sensorLastStepAt||inicioRota)<5000){
-  baseGps=fix;confirmacoes=0;
-  if(emGps&&!gpsPath.length){registrarAmostra('gps',visualPos.x,visualPos.y);draw()}
-  return;
+ // A ausência de passos é normal em repouso. Só a perda de direção ativa a reserva.
+ if(!emGps){
+  anteriorGps=baseGps=null;confirmacoes=0;return
+ }
+ const confiavel=acc<=10&&Number.isFinite(speed)&&speed>=0.55&&speed<=2.6&&
+   (speedAccuracy===-1?speed>=0.9:speedAccuracy>=0&&speed-speedAccuracy>=0.35);
+ if(!confiavel){baseGps=anteriorGps=null;confirmacoes=0;return}
+ if(!anteriorGps||t-anteriorGps.t>3000){
+  baseGps=anteriorGps=fix;confirmacoes=0;return
+ }
+ const dt=(t-anteriorGps.t)/1000;
+ if(dt<0.35)return;
+ const passo=distM(anteriorGps,fix);
+ const avanco=distM(baseGps,fix)-distM(baseGps,anteriorGps);
+ anteriorGps=fix;
+ if(passo<0.25*dt||passo>3*dt+0.5||avanco<=0){
+  baseGps=fix;confirmacoes=0;return
  }
  const d=distM(baseGps,fix);
- if(d<Math.max(2,1.2*Math.max(acc,baseGps.acc))){confirmacoes=0;return}
- if(d>3*(t-baseGps.t)/1000+acc){baseGps=fix;confirmacoes=0;return}
- if(++confirmacoes<2)return;
- if(!emGps){emGps=true;segmento++}
+ if(++confirmacoes<2||d<Math.max(1.5,Math.min(4,acc*.6)))return;
+ ultimoAvanco=t;
  const q=Math.PI/180,R=6371000*GPS_MAP_SCALE;
  registrarAmostra('gps',visualPos.x+(lon-baseGps.lon)*q*R*Math.cos(lat*q),visualPos.y-(lat-baseGps.lat)*q*R);
  baseGps=fix;confirmacoes=0;
@@ -588,20 +601,32 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
 
 
 
-window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute)=>{
+window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false)=>{
  if(!sensorTrackingActive)return;
  const now=Date.now();
  if(hasHeading&&Number.isFinite(yaw)){
+  if(emGps){emGps=false;segmento++;baseGps=anteriorGps=candidato=null;ultimoPico=0;confirmacoes=0}
   sensorHeading=yaw;sensorAbs=!!absolute;sensorHeadingAt=now;if(sensorHeadingStart===null)sensorHeadingStart=yaw;
  }
  if(stepEvent===1){
-  if(now-sensorLastStepAt<200)return;
+  if(now-sensorLastStepAt<300)return;
   if(sensorHeadingStart===null||now-sensorHeadingAt>3000){$('gpsInfo').textContent='Passo detectado, mas sem leitura de direção. '+(gpsApoioOn?'O GPS assume o trajeto.':'Gire o celular devagar.');return}
+  if(porAcelerometro){
+   const intervalo=now-ultimoPico;
+   if(ultimoPico&&intervalo<310)return;
+   ultimoPico=now;
+   if(intervalo>1100||!candidato&&!sensorLastStepAt){candidato={t:now,hd:sensorHeading};return}
+   if(candidato){avancar(candidato.t,candidato.hd);candidato=null}
+  }
+  avancar(now,sensorHeading);
+ }
+ function avancar(now,hd){
+  ultimoAvanco=now;
   if(emGps){segmento++;emGps=false}baseGps=null;confirmacoes=0;  sensorLastStepAt=now;sensorStepCount++;
   /* Passo proporcional ao ritmo: andar mais rápido alonga a passada, mais devagar encurta. */
   const iv=now-(fusao.ultPasso||0);fusao.ultPasso=now;fusao.ivs=fusao.ivs||[];if(iv>250&&iv<1300){fusao.ivs.push(iv);if(fusao.ivs.length>5)fusao.ivs.shift()}else fusao.ivs=[];
   let fator=1;if(fusao.ivs.length>=3){const f=1000/(fusao.ivs.reduce((u,v)=>u+v,0)/fusao.ivs.length);fator=Math.max(.75,Math.min(1.25,1+.45*(f-1.8)))}
-  const d=passoM()*fator*GPS_MAP_SCALE,hd=sensorHeading,p=limitar(visualPos.x+Math.sin(hd)*d,visualPos.y-Math.cos(hd)*d);
+  const d=passoM()*fator*GPS_MAP_SCALE,p=limitar(visualPos.x+Math.sin(hd)*d,visualPos.y-Math.cos(hd)*d);
   if(fusao.calib.ult)fusao.calib.n++;
   registrarAmostra('sensor',p.x,p.y);
   $('gpsInfo').textContent=textoFusao();

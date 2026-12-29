@@ -53,7 +53,7 @@ class MainActivity : Activity() {
     private var pendingCamera: PermissionRequest? = null
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            if (!location.hasAccuracy() || SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos > 8_000_000_000L) return
+            if (!location.hasAccuracy() || SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos > 2_000_000_000L) return
             val bearing = if (location.hasBearing()) location.bearing else -1f
             val speed = if (location.hasSpeed()) location.speed else 0f
             val speedAccuracy = if (Build.VERSION.SDK_INT >= 26 && location.hasSpeedAccuracy()) location.speedAccuracyMetersPerSecond else -1f
@@ -195,8 +195,6 @@ class MainActivity : Activity() {
         var lastCount = -1f
         val listener = object : SensorEventListener {
             var useAccel = false
-            var autoAccel = false
-            var detectorSteps = 0
             private val matrix = FloatArray(9)
             private val gravity = FloatArray(3)
             private val geo = FloatArray(3)
@@ -260,11 +258,11 @@ class MainActivity : Activity() {
                 smooth = 0.5f * smooth + 0.5f * (m - grav)
                 val t = event.timestamp / 1_000_000L
                 // Limite adaptado ao jeito de andar de cada pessoa (metade da média dos últimos picos).
-                val limit = (0.5f * peakAvg).coerceIn(0.5f, 1.4f)
+                val limit = (0.5f * peakAvg).coerceIn(0.8f, 1.6f)
                 if (armed) {
-                    if (smooth > limit && t - lastStepMs > 250) {
+                    if (smooth > limit && t - lastStepMs > 310) {
                         armed = false; peak = smooth; lastStepMs = t
-                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
+                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false,true)")
                     }
                 } else {
                     if (smooth > peak) peak = smooth
@@ -272,17 +270,8 @@ class MainActivity : Activity() {
                 }
             }
 
-            /** Quando o sensor de passos do aparelho funciona, o acelerômetro de reserva é desligado. */
-            private fun hardwareStep() {
-                detectorSteps++
-                if (autoAccel && useAccel) {
-                    useAccel = false
-                    autoAccel = false
-                    if (!magAccel && accel != null) manager.unregisterListener(this, accel)
-                }
-            }
-
             override fun onSensorChanged(event: SensorEvent) {
+                if (SystemClock.elapsedRealtimeNanos() - event.timestamp > 900_000_000L) return
                 when (event.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> { rotDeg = azimuth(event.values); updateOffset(); emitHeading() }
                     Sensor.TYPE_GAME_ROTATION_VECTOR -> { gameDeg = azimuth(event.values); updateOffset(); emitHeading() }
@@ -312,9 +301,15 @@ class MainActivity : Activity() {
             if (a && m) headingReady = true
         }
         var stepSource = "nenhum"
-        // O acelerômetro responde na hora; o sensor de passos do sistema chega com atraso de segundos.
-        if (accel != null && (magAccel || manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME))) { listener.useAccel = true; stepSource = "acelerômetro (imediato)" }
-        else if (recognitionGranted && step != null && manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_FASTEST)) stepSource = "detector de passos"
+        // Uma única fonte evita contar o mesmo passo duas vezes.
+        val detector = recognitionGranted && step != null && runCatching {
+            manager.registerListener(listener, step, SensorManager.SENSOR_DELAY_FASTEST, 0)
+        }.getOrDefault(false)
+        if (detector) stepSource = "detector de passos"
+        else if (accel != null && manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)) {
+            listener.useAccel = true
+            stepSource = "acelerômetro com confirmação de cadência"
+        }
         val stepsReady = stepSource != "nenhum"
         if (headingReady || stepsReady) motionListener = listener else manager.unregisterListener(listener)
         val headingInfo = if (!headingReady) "sem sensor de direção" else if (magAccel) "bússola" else if (absolute) "bússola + giroscópio" else "giroscópio"

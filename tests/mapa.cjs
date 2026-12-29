@@ -33,12 +33,11 @@ check(emGps);
 function fix(lat,acc=3){window.onGpsFix(lat,0,acc,0,0,false,0,0,0,false,'gps')}
 fix(1,90);
 check(gpsPath.length===1);
-fix(1);
-clock+=5000;
-atualizar();
-fix(1.00006);
-clock+=1000;
-fix(1.00007);
+const pos=JSON.stringify(visualPos);
+for(let i=0;i<60;i++){clock+=1000;fix(1+i*.00001)}
+check(JSON.stringify(visualPos)===pos&&gpsPath.length===1);
+function gps(lat,v=1.2,err=.2){clock+=1000;atualizar();window.onGpsFix(lat,0,3,v,0,true,err,0,0,false,'gps')}
+gps(1);gps(1.00001);gps(1.00002);
 check(gpsPath.length===2&&pts.length===2);
 
 window.onMotionSensor(1,0,true,true);
@@ -104,6 +103,27 @@ clock+=16000;
 vigiar();
 check(gpsApoioOn);
 fix(0);
+check(gpsPath.length===0);
+gps(0);gps(.00001);gps(.00002);
 check(gpsPath.length===1);
+const repouso=JSON.stringify(visualPos);
+for(let i=0;i<60;i++)gps(.00002+i*.00001,.7,.8);
+check(JSON.stringify(visualPos)===repouso&&gpsPath.length===1);
+$('gpsStop').onclick();
+AndroidWifi.startMotionTracking=()=>'heading=1;steps=1';
+$('gpsStart').onclick();
+const heading=()=>window.onMotionSensor(0,0,true,true);
+const pico=()=>window.onMotionSensor(null,1,false,false,true);
+heading();pico();
+check(gpsPath.length===1);
+clock+=500;heading();pico();
+check(gpsPath.length===3);
+const parado=JSON.stringify(visualPos);
+for(let i=0;i<90;i++){heading();gps(1+i*.00001);vigiar()}
+check(gpsPath.length===3&&JSON.stringify(visualPos)===parado&&!emGps);
+heading();pico();clock+=2000;heading();pico();
+check(gpsPath.length===3);
+clock+=550;heading();pico();
+check(gpsPath.length===5);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});
