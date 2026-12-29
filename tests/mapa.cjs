@@ -1,4 +1,5 @@
 const html=require("fs").readFileSync("app/src/main/assets/index.html","utf8");
+if(html.includes('id="retorno"')||html.includes('passoGuiado'))throw Error('Retorno guiado presente');
 const run=new Function(`let clock=100000,Date={now:()=>clock},els={},noop=()=>{},ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop}),saved;
 function el(){return {style:{},dataset:{},children:[],addEventListener:noop,setAttribute:noop,append:noop,getContext:()=>ctx,clientWidth:350,clientHeight:450,hidden:true,value:'',blur:noop,getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture:noop}}
 let document={addEventListener:noop,getElementById:id=>els[id]??=el(),querySelectorAll:()=>[],createElement:el},window={},devicePixelRatio=1,addEventListener=noop,setInterval=noop,clearTimeout=noop,localStorage={getItem:()=>null,setItem:(k,v)=>saved=v};
@@ -203,24 +204,7 @@ reiniciar();$('alinhar').checked=false;
 andar(0,500);andar(0,500);andar(pi+.06,500);
 check(!volta&&visualPos.x<500);
 $('alinhar').checked=true;
-reiniciar();
-for(let i=0;i<8;i++)andar(0,550);
-$('retorno').onclick();
-andar(.55,500);andar(1.2,500);andar(1.95,500);
-check(visualPos.x===500&&gpsPath.length===9&&guia.esperando);
-for(let i=0;i<8;i++)andar(pi+.18,550);
-check(!guia&&Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
-check(gpsPath.length===17&&sensorStepCount===16);
-reiniciar();
-for(let i=0;i<6;i++)andar(0,500);
-for(let i=0;i<4;i++)andar(-pi/2,500);
-$('retorno').onclick();
-for(let i=0;i<4;i++)andar(pi/2+.15,550);
-for(let i=0;i<6;i++)andar(pi+.13,550);
-check(!guia&&Math.hypot(visualPos.x-500,visualPos.y-600)<.01);
-reiniciar();andar(0,500);andar(0,500);andar(0,500);
-$('retorno').onclick();andar(pi,500);andar(pi/2,500);
-check(!guia&&visualPos.x>500);
+
 reiniciar();
 for(let i=0;i<9;i++)andar(0,500);
 andar(pi-.4,500);andar(pi,500);andar(pi,500);

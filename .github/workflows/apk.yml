@@ -16,11 +16,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: MapaWifi-apk, path: app/build/outputs/apk/debug/app-debug.apk }
       - name: Publicar o APK para download direto
-        if: github.ref == 'refs/heads/mapa-parada-v63'
+        if: github.ref == 'refs/heads/mapa-parada-v64'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk MapaWifi.apk
-          gh release create v63.0-teste MapaWifi.apk --target "$GITHUB_SHA" --prerelease --title "Mapa Wi-Fi 63.0 (teste)" --notes "Reencontro automático de trechos próximos e retorno guiado opcional por passos. Validação em campo pendente."
-          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v63.0-teste/MapaWifi.apk" -o publico.apk
+          gh release create v64.0-teste MapaWifi.apk --target "$GITHUB_SHA" --prerelease --title "Mapa Wi-Fi 64.0 (teste)" --notes "Retorno automático mantido, sem botão de retorno guiado."
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v64.0-teste/MapaWifi.apk" -o publico.apk
           cmp MapaWifi.apk publico.apk

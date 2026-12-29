@@ -56,7 +56,7 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
 <div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button><button data-m="comodo">Cômodo</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><button id="retorno" hidden>Voltar pelo mesmo caminho</button><div class="mut" id="avisoVolta"></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label><input type="checkbox" id="alinhar" checked> Alinhar retorno próximo à ida (estimativa)</label><div class="mut" id="saved"></div><label>Exibir mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label>
+<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label><input type="checkbox" id="alinhar" checked> Alinhar retorno próximo à ida (estimativa)</label><div class="mut" id="saved"></div><label>Exibir mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label>
 <div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -512,8 +512,7 @@ function statusMapa(){
  const el=$('camstatus');
  if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro?'Câmera: '+camErro:'Abrindo a câmera…');el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
  const a=[];
- if(guia)a.push(guia.esperando?'Vire para voltar':'Retorno guiado · estimativa');
- else a.push(ultimoAvanco&&Date.now()-ultimoAvanco<1400?'Caminhando':'Parado / aguardando movimento');
+ a.push(ultimoAvanco&&Date.now()-ultimoAvanco<1400?'Caminhando':'Parado / aguardando movimento');
  if(sensorTrackingActive&&!emGps)a.push(sensorStepCount+' passos',fontePasso||(esperaAccel&&pulso?'acelerômetro ativo':'aguardando passos'),sensorHeadingStart===null?'sem direção':(sensorAbs?'orientação':'giroscópio'));else a.push('GPS/localização');
  a.push(gpsAccuracy!=null&&fusao.org?'GPS ±'+Math.round(gpsAccuracy)+' m':(gpsApoioOn?'buscando GPS':'GPS em reserva'));
  a.push(cameraStream?'câmera':(camErro?'câmera bloqueada':'sem câmera'));
@@ -528,7 +527,7 @@ let inicioRota=0,ultimaTentativa=0,ultimoFix=0,baseGps=null,emGps=false,confirma
 let passoPendente=null,candidato=null,ultimoPico=0,ultimoAvanco=0,anteriorGps=null;
 let esperaAccel=false,pulso=0,fontePasso='',ultimoDetector=0;
 function reservarGps(){
- sairGuia();
+ volta=null;
  ultimaTentativa=Date.now();
  if(!emGps){segmento++;emGps=true;baseGps=anteriorGps=candidato=null;confirmacoes=0}
  if(!gpsApoioOn)try{gpsApoioOn=/iniciado/.test(AndroidWifi.startTracking())}catch(e){}
@@ -539,33 +538,10 @@ function usarSensores(){
  gpsApoioOn=emGps=false;segmento++;baseGps=anteriorGps=candidato=null;ultimoPico=0;confirmacoes=0;gpsAccuracy=null;
 }
 window.onAccelPulse=()=>{if(gpsActive&&sensorTrackingActive)pulso=Date.now()};
-let volta=null,guia=null;
+let volta=null;
 const angulo=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const rumo=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y);
-function avisoVolta(s){$('avisoVolta').textContent=s}
-function sairGuia(s=''){guia=null;volta=null;$('retorno').textContent='Voltar pelo mesmo caminho';avisoVolta(s)}
-$('retorno').onclick=()=>{
- if(guia)return sairGuia('Retorno guiado desligado.');
- const i=gpsPath.length-1;
- if(!sensorTrackingActive||emGps||i<1||gpsPath[i].source!=='sensor')return avisoVolta('Caminhe primeiro com os sensores ativos.');
- guia={i,esperando:true};volta=null;
- $('retorno').textContent='Encerrar retorno guiado';
- avisoVolta('Retorno guiado: vire para o caminho de ida. A posição será estimada pelos passos na linha gravada.');
-};
-$('alinhar').onchange=()=>sairGuia();
-function passoGuiado(hd,path){
- const a=path[guia.i],b=path[guia.i-1];
- if(!a||!b||a.source!=='sensor'||!['inicio','sensor'].includes(b.source)||a.segmento!==b.segmento){
-  sairGuia('Fim do trecho gravado.');return null
- }
- const erro=Math.abs(angulo(hd,rumo(a,b)));
- if(guia.esperando&&erro>Math.PI/4)return {x:a.x,y:a.y};
- if(erro>Math.PI/3){sairGuia('Mudança de direção. Retorno guiado desligado.');return null}
- guia.esperando=false;guia.i--;
- avisoVolta('Retorno guiado · posição estimada na linha de ida.');
- if(b.source==='inicio'||guia.i===0)sairGuia('Início da ida alcançado por estimativa.');
- return {x:b.x,y:b.y}
-}
+$('alinhar').onchange=()=>{volta=null};
 // Retome um segmento anterior só após dois avanços próximos em sentido inverso.
 function reencontrar(path,pos,livre,hd,d,grupo){
  const n=path.length,antes=path[n-2];
@@ -588,8 +564,6 @@ function reencontrar(path,pos,livre,hd,d,grupo){
 function projetarPasso(pos,hd,d,path,grupo,alinhar){
  const dx=Math.sin(hd)*d,dy=-Math.cos(hd)*d;
  const livre=limitar(pos.x+dx,pos.y+dy);
- if(guia&&path[guia.i]?.segmento!==grupo)sairGuia('Trecho alterado. Retorno guiado desligado.');
- if(guia){const p=passoGuiado(hd,path);if(p)return p;return livre}
  if(!alinhar||path.length<3){volta=null;return livre}
  if(!volta){
   const r=reencontrar(path,pos,livre,hd,d,grupo);
@@ -611,7 +585,7 @@ function projetarPasso(pos,hd,d,path,grupo,alinhar){
  return {x:b.x,y:b.y}
 }
 function iniciarFontes(){
- sairGuia();
+ volta=null;
  if(gpsApoioOn)try{AndroidWifi.stopTracking()}catch(e){}
  gpsApoioOn=emGps=false;pulso=ultimoDetector=0;fontePasso='';
  passoPendente=candidato=null;ultimoPico=ultimoAvanco=0;anteriorGps=null;
@@ -743,7 +717,6 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,c
   if(emGps){segmento++;emGps=false}baseGps=null;confirmacoes=0;  sensorLastStepAt=now;sensorStepCount++;
   const d=passoM()*GPS_MAP_SCALE;
   const p=projetarPasso(visualPos,hd,d,gpsPath,segmento,$('alinhar').checked);
-  if(guia?.esperando){sensorStepCount--;ultimoAvanco=0;return}
   registrarAmostra('sensor',p.x,p.y);
   $('gpsInfo').textContent=textoFusao()+(volta?' · retorno alinhado':'');
   draw();
@@ -754,7 +727,7 @@ $('gpsStart').onclick=()=>{
  if(gpsActive)return;
  escolher('trajeto');gpsActive=true;segmento++;sensorStepCount=0;fusao.dist=0;
  $('filtro').value='';if(!gpsPath.length)visualPos={x:mundo.w/2,y:mundo.h/2};
- $('gpsStart').hidden=true;$('gpsStop').hidden=false;$('retorno').hidden=false;
+ $('gpsStart').hidden=true;$('gpsStop').hidden=false;
  atualizar();
  registrarAmostra('inicio',visualPos.x,visualPos.y);
  draw();
@@ -826,7 +799,7 @@ $('gpsStart').onclick=()=>{
 
 
 $('gpsStop').onclick=()=>{
- sairGuia();$('retorno').hidden=true;
+ volta=null;
  gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;clearTimeout(fusao.vigia);
  try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking()}catch(e){}
  $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas.';guardar();draw();
