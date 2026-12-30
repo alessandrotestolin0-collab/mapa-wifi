@@ -11,6 +11,7 @@ window.AndroidWifi={
 const check=`<script>
 function verify(){
  const issues=[]
+ if(document.querySelector('[data-m="ponto"],[data-m="rot"],[data-m="comodo"]')||!document.querySelector('#gpsStart'))issues.push('modos')
  for(const w of [320,360,412,768]){
   document.body.style.width=w+'px'
   const checkWidth=el=>{if(el.scrollWidth>el.clientWidth+2)issues.push([w,el.id||el.tagName,el.scrollWidth,el.clientWidth])}
@@ -21,7 +22,7 @@ function verify(){
    tab.click()
    const view=document.getElementById(tab.dataset.t)
    if(view.hidden||view.clientHeight<1)issues.push('nav '+tab.dataset.t)
-   for(const el of [view,...document.querySelectorAll('header,nav,nav button,.card,#modos button,.painel,#gpsStart,.pe')]){
+   for(const el of [view,...document.querySelectorAll('header,nav,nav button,.card,#modos,.painel,#gpsStart,.pe')]){
     if(el.clientWidth)checkWidth(el)
    }
    if(view.id==='tmapa'&&(!document.querySelector('#gpsStart').clientWidth||!document.querySelector('#c').clientHeight))issues.push('map')

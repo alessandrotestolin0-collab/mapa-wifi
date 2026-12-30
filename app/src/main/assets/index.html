@@ -94,8 +94,8 @@ nav .icon{width:22px;height:22px}
 #vivo{left:12px;bottom:12px;border-radius:10px}
 .pe{padding:12px 14px 22px;gap:11px;flex:none}
 #escala{padding:4px 10px;font-size:11px}
-#modos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#modos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 0;font-size:12px}
+
+
 #msg,#gpsInfo,#saved{font-size:12px;line-height:1.45}
 #gpsStart,#gpsStop{min-height:48px}
 #gpsStop{border:1px solid #55303a;font-size:15px}
@@ -119,11 +119,11 @@ nav .icon{width:22px;height:22px}
 #resumo td:last-child{text-align:right}
 .barra{grid-template-columns:76px 1fr 40px;margin:11px 0}
 .barra span:last-child{text-align:right}
-@media(max-width:359px){.tela:not(#tmapa),.pe{padding-left:10px;padding-right:10px}#modos button,nav button{font-size:11px}.card{padding:12px}.tres .mut{font-size:11px}.b button:not(.pri){font-size:12px}}
+@media(max-width:359px){.tela:not(#tmapa),.pe{padding-left:10px;padding-right:10px}nav button{font-size:11px}.card{padding:12px}.tres .mut{font-size:11px}.b button:not(.pri){font-size:12px}}
 @media(min-width:760px){.tela:not(#tmapa),.pe{width:min(100%,780px);margin-inline:auto}nav{padding-inline:calc((100% - 740px)/2)}}
 @media(max-height:500px){header{padding-block:5px}nav button{flex-direction:row}#tmapa #area{min-height:200px;height:60vh}}
 .card .titulo{font-size:21px;margin:6px 0 8px}
-#modos button{min-width:0}
+
 #resumo>.card{flex:none}
 #guia .p>div{min-width:0}
 #tsinal .card,#tres .card,#tmapa .pe{overflow-wrap:anywhere}
@@ -139,8 +139,8 @@ nav .icon{width:22px;height:22px}
 <div id="guia" role="dialog" aria-modal="true" aria-labelledby="bemvindo"><div class="intro"><div class="identidade"><img src="logo.png" alt="" width="64" height="64"><div><div class="marca"><b>SIM</b> <i>Digital</i></div><div class="mut">Mapa Wi-Fi</div></div></div><div class="selo">Guia de campo</div><h1 id="bemvindo">Como medir a cobertura Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte-se à rede do local</strong><div class="mut">Confira o nome da rede e a intensidade do sinal em dBm.</div></div></div>
 <div class="p"><b>2</b><div><strong>Inicie o mapa</strong><div class="mut">Mantenha o celular voltado para a frente. Os sensores estimam o percurso. O GPS serve de reserva.</div></div></div>
-<div class="p"><b>3</b><div><strong>Caminhe pelo ambiente</strong><div class="mut">A nuvem mostra o sinal e o traço cinza indica trechos sem leitura. Para medir um ponto fixo, pare por 5 segundos.</div></div></div>
-<div class="p"><b>4</b><div><strong>Confira o resumo</strong><div class="mut">Compare o sinal nos cômodos e identifique os pontos de cobertura fraca.</div></div></div>
+<div class="p"><b>3</b><div><strong>Caminhe pelo ambiente</strong><div class="mut">A nuvem mostra o sinal e o traço cinza indica trechos sem leitura.</div></div></div>
+<div class="p"><b>4</b><div><strong>Confira o resumo</strong><div class="mut">Compare as medições do trajeto e identifique os pontos de cobertura fraca.</div></div></div>
 <button class="pri" id="ok">Acessar painel</button></div></div>
 <header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i><span>Mapa Wi-Fi</span></div><div id="rede"></div><div id="det"></div></div></header>
 <main>
@@ -154,7 +154,7 @@ nav .icon{width:22px;height:22px}
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div>
-<div class="b" id="modos"><button data-m="trajeto" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11L21 3l-8 19-2-9z"/></svg>Trajeto</button><button data-m="ponto"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1116 0M15 10a3 3 0 11-6 0 3 3 0 016 0"/></svg>Ponto fixo</button><button data-m="rot"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h18v6H3zM6 17h.1M10 17h.1M12 14V9M8 7Q12 3 16 7M5 4Q12 -2 19 4"/></svg>Roteador</button><button data-m="comodo"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3zM12 3v7M3 14h9v7"/></svg>Cômodo</button></div>
+<div id="modos" class="selo">Trajeto automático</div>
 <div class="b"><button id="gpsStart" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg>Iniciar mapa</button><button id="gpsStop" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg>Parar trajeto</button></div><p id="msg" role="status">Inicie o mapa e caminhe devagar pelo ambiente.</p><div class="mut" id="gpsInfo">Sensores de movimento com GPS de reserva. A câmera é opcional.</div>
 <div class="painel"><h2>Ajustes de medição</h2><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
@@ -332,14 +332,14 @@ function escolher(m){if(rota&&m!='trajeto')return msg('Termine ou desfaça o tra
 for(const b of $('modos').children)b.onclick=()=>{escolher(b.dataset.m);if(modo==b.dataset.m)msg(DICA[modo])};
 $('foto').onclick=()=>{if(pts.length||comodos.length||rot)return msg('Para trocar a foto, limpe o mapa antes.');$('arq').click()};
 $('arq').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),t=document.createElement('canvas');t.width=im.width*s;t.height=im.height*s;t.getContext('2d').drawImage(im,0,0,t.width,t.height);foto=t;imagem=t.toDataURL('image/jpeg',.78);mundo={w:1000,h:1000*t.height/t.width};URL.revokeObjectURL(url);msg('Foto carregada. Desenhe os cômodos sobre ela.');draw()};
+ im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),t=document.createElement('canvas');t.width=im.width*s;t.height=im.height*s;t.getContext('2d').drawImage(im,0,0,t.width,t.height);foto=t;imagem=t.toDataURL('image/jpeg',.78);mundo={w:1000,h:1000*t.height/t.width};URL.revokeObjectURL(url);msg('Foto carregada. Inicie o mapa para medir.');draw()};
  im.onerror=()=>msg('Não consegui abrir essa imagem. Tente outra.');im.src=url;e.target.value=''};
 $('undo').onclick=()=>{if(rota){pts.splice(rota.i0);rota=null;spot=null;$('fim').hidden=true;msg('Trajeto cancelado.');return draw()}spot=null;const u=feitos.pop();if(!u)return msg('Nada para desfazer.');if(u=='c')comodos.pop();else if(u.ponto)pts=pts.filter(p=>p!==u.ponto);else if(u.pontos)pts.splice(-u.pontos);else rot=u.rot;msg('Desfeito.');draw()};
 for(const n of['Sala','Cozinha','Quarto','Suíte','Banheiro','Garagem','Escritório','Varanda']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const iguais=comodos.filter(q=>q!==editando&&q.n.startsWith(n)).length;$('nome').value=iguais?n+' '+(iguais+1):n};$('sug').append(b)}
-$('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque de novo em Limpar mapa para apagar tudo.')}apagar=0;if(gpsActive)$('gpsStop').onclick();$('filtro').value='';gpsPath=[];segmento++;visualPos={x:500,y:600};$('arq').value='';$('gpsInfo').textContent='';rota=null;spot=null;$('fim').hidden=true;pts=[];comodos=[];rot=null;feitos=[];foto=null;mundo={w:1000,h:1200};$('folha').hidden=true;escolher('trajeto');msg('Mapa limpo. Inicie o mapa ou desenhe um cômodo.');draw();guardar()};
+$('novo').onclick=()=>{if(Date.now()-apagar>3000){apagar=Date.now();return msg('Toque de novo em Limpar mapa para apagar tudo.')}apagar=0;if(gpsActive)$('gpsStop').onclick();$('filtro').value='';gpsPath=[];segmento++;visualPos={x:500,y:600};$('arq').value='';$('gpsInfo').textContent='';rota=null;spot=null;$('fim').hidden=true;pts=[];comodos=[];rot=null;feitos=[];foto=null;mundo={w:1000,h:1200};$('folha').hidden=true;escolher('trajeto');msg('Mapa limpo. Toque em Iniciar mapa para medir.');draw();guardar()};
 function resumo(){const pts=filtrados();const r=$('resumo');const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const lista='<p>Filtro: '+esc($('filtro').value||'Todas as bandas')+'</p>'+(comodos.length?`<div class="card"><h2>Sinal por cômodo</h2><table style="width:100%;border-collapse:collapse">${comodos.map(q=>{const v=sinalDe(q),f=v===null?null:faixa(v);return `<tr><td>${esc(q.n)}</td><td style="color:${f?f[1]:'#8fa0bc'};font-weight:700">${f?f[2]:'Sem medição'}</td><td style="text-align:right">${f?faixaDe(pts.filter(p=>dentro(p,q)).map(p=>p.v)):''}</td></tr>`}).join('')}</table></div>`:'');
- if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Vá na aba Mapa, desenhe um cômodo e toque em Salvar e medir.</p></div>';return}
+ if(!pts.length){r.innerHTML=lista+'<div class="card"><h2>Ainda não há medições</h2><p class="mut">Na aba Mapa, toque em Iniciar mapa e caminhe pelo ambiente.</p></div>';return}
  const tot=pts.length,n=F.map(f=>pts.filter(p=>faixa(p.v)===f).length),bom=Math.round((n[0]+n[1])*100/tot),mau=(n[2]+n[3]+n[4])/tot;
  const dica=mau<.15?'A cobertura está boa nos pontos medidos.':mau<.4?'Há pontos fracos. Teste o roteador em um lugar mais central e alto, longe de paredes grossas e espelhos, e meça de novo.':'Muitos pontos estão fracos. Vale mudar o roteador de lugar ou instalar um repetidor ou rede mesh, entre o roteador e a área fraca.';
  r.innerHTML=lista+`<div class="card" style="text-align:center"><div style="font-size:52px;font-weight:800;color:${bom>=85?'#22b35e':bom>=60?'#f2c500':'#e23b32'}">${bom}%</div><div>dos pontos com sinal excelente ou bom</div></div>
@@ -657,7 +657,7 @@ function vigiar(){
  const semAceleracao=esperaAccel&&t-Math.max(pulso,sensorLastStepAt,inicioRota)>5000;
  if(sensorTrackingActive&&(semDirecao||semAceleracao)&&!emGps)reservarGps();
  if(t-ultimoFix>10000)gpsAccuracy=null;
- if(emGps&&t-(ultimoFix||inicioRota)>8000)$('gpsInfo').textContent='Aguardando posição confiável. Confira a localização ou use Ponto fixo.';
+ if(emGps&&t-(ultimoFix||inicioRota)>8000)$('gpsInfo').textContent='Aguardando posição confiável. Confira a localização e as permissões do aplicativo.';
  if(emGps&&t-ultimaTentativa>15000){
   ultimaTentativa=t;
   if(!sensorTrackingActive||semDirecao||semAceleracao){
