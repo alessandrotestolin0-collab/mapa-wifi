@@ -232,7 +232,7 @@ class MainActivity : Activity() {
             // Alinhe as fontes só na troca. Não siga variações magnéticas a cada evento.
             private var previousSource: Boolean? = null
             private var previousHeading: Float? = null
-            private fun emitHeading() {
+            private fun emitHeading(stamp: Long) {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastSent < 35) return
                 val g = gameDeg?.takeIf { now - lastGame < 350L }
@@ -245,7 +245,7 @@ class MainActivity : Activity() {
                 val h = norm(raw + (offset ?: 0f))
                 previousHeading = h
                 lastSent = now
-                notifyJs("window.onMotionSensor && window.onMotionSensor(${Math.toRadians(h.toDouble())},0,true,$absolute)")
+                notifyJs("window.onMotionSensor && window.onMotionSensor(${Math.toRadians(h.toDouble())},0,true,$absolute,false,false,$stamp)")
             }
 
             private fun lowPass(target: FloatArray, values: FloatArray, first: Boolean) {
@@ -275,7 +275,7 @@ class MainActivity : Activity() {
                 if (armed) {
                     if (smooth > limit && t - lastStepMs > 310) {
                         armed = false; peak = smooth; lastStepMs = t; valleyAt = -1000L
-                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false,true,$cycle)")
+                        notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false,true,$cycle,$t)")
                     }
                 } else {
                     if (smooth > peak) peak = smooth
@@ -286,9 +286,9 @@ class MainActivity : Activity() {
             override fun onSensorChanged(event: SensorEvent) {
                 if (SystemClock.elapsedRealtimeNanos() - event.timestamp > 900_000_000L) return
                 when (event.sensor.type) {
-                    Sensor.TYPE_ROTATION_VECTOR -> { lastVector = SystemClock.elapsedRealtime(); rotDeg = azimuth(event.values); emitHeading() }
-                    Sensor.TYPE_GAME_ROTATION_VECTOR -> { lastVector = SystemClock.elapsedRealtime(); lastGame = lastVector; gameDeg = azimuth(event.values); emitHeading() }
-                    Sensor.TYPE_STEP_DETECTOR -> notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false)")
+                    Sensor.TYPE_ROTATION_VECTOR -> { lastVector = SystemClock.elapsedRealtime(); rotDeg = azimuth(event.values); emitHeading(event.timestamp / 1_000_000L) }
+                    Sensor.TYPE_GAME_ROTATION_VECTOR -> { lastVector = SystemClock.elapsedRealtime(); lastGame = lastVector; gameDeg = azimuth(event.values); emitHeading(event.timestamp / 1_000_000L) }
+                    Sensor.TYPE_STEP_DETECTOR -> notifyJs("window.onMotionSensor && window.onMotionSensor(null,1,false,false,false,false,${event.timestamp / 1_000_000L})")
                     Sensor.TYPE_STEP_COUNTER -> { }
                     Sensor.TYPE_ACCELEROMETER -> {
                         if (magAccel) { lowPass(gravity, event.values, !haveGravity); haveGravity = true }
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
                         lowPass(geo, event.values, !haveGeo); haveGeo = true
                         if (haveGravity && SystemClock.elapsedRealtime() - lastVector > 1200L) {
                             val r = FloatArray(9)
-                            if (SensorManager.getRotationMatrix(r, null, gravity, geo)) { rotDeg = azimuthMatrix(r); emitHeading() }
+                            if (SensorManager.getRotationMatrix(r, null, gravity, geo)) { rotDeg = azimuthMatrix(r); emitHeading(event.timestamp / 1_000_000L) }
                         }
                     }
                 }

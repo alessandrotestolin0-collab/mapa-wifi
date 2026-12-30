@@ -220,5 +220,27 @@ reiniciar();
 for(let i=0;i<10;i++)andar(0,500);
 for(let i=0;i<10;i++)andar(pi+.03,500);
 check(Math.abs(visualPos.x-(500-7*GPS_MAP_SCALE*Math.sin(.03)))<.001);
+reiniciar();
+$('passos10').value='14';$('passos10').oninput();check($('passoCm').value==='71');
+$('passoCm').value='70';$('passoCm').onchange();
+for(let i=0;i<10;i++)andar(0,500);
+let semAjuste=0;
+for(let passo=1;passo<=4;passo++){
+ for(let j=1;j<=10;j++){
+  clock+=50;
+  window.onMotionSensor((passo-1+j/10)*pi/4,0,true,true,false,false,clock);
+ }
+ atualizar();window.onMotionSensor(null,1,false,false,true,true,clock);
+ semAjuste+=.7*Math.sin(passo*pi/4);
+}
+for(let i=0;i<10;i++)andar(pi,500);
+const lateral=Math.abs(visualPos.x-500)/GPS_MAP_SCALE;
+check(lateral<semAjuste*.6&&lateral>0);
+check(sensorStepCount===24);
+orientacoes.length=0;
+for(let i=0;i<10;i++)orientacoes.push({t:i*40,h:(i%2?1:-1)*(pi-.03)});
+check(Math.abs(estimarPasso(360,0).hd)>3.10&&estimarPasso(360,0).fator===1);
+orientacoes.push({t:800,h:0});
+check(Math.abs(estimarPasso(360,0).hd)>3.10);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});

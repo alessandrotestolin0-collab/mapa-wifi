@@ -156,7 +156,7 @@ nav .icon{width:22px;height:22px}
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div>
 <div id="modos" class="selo">Trajeto automático</div>
 <div class="b"><button id="gpsStart" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg>Iniciar mapa</button><button id="gpsStop" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg>Parar trajeto</button></div><p id="msg" role="status">Inicie o mapa e caminhe devagar pelo ambiente.</p><div class="mut" id="gpsInfo">Sensores de movimento com GPS de reserva. A câmera é opcional.</div>
-<div class="painel"><h2>Ajustes de medição</h2><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
+<div class="painel"><h2>Ajustes de medição</h2><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo em linha reta (cm)</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" style="align-items:center"><label for="passos10" style="flex:1">Calibrar em 10 m<br><small>Informe quantos passos deu em linha reta.</small></label><input id="passos10" type="number" inputmode="numeric" min="10" max="25" placeholder="Ex. 14" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b;font-size:16px"></div><div class="mut" id="calibrado" role="status">Nas curvas, o app estima passos mais curtos.</div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
 </section>
@@ -636,7 +636,10 @@ function usarSensores(){
  gpsApoioOn=emGps=false;segmento++;baseGps=anteriorGps=candidato=null;ultimoPico=0;confirmacoes=0;gpsAccuracy=null;
 }
 window.onAccelPulse=()=>{if(gpsActive&&sensorTrackingActive)pulso=Date.now()};
+const orientacoes=[];
+let passoEvento=null;
 function iniciarFontes(){
+ orientacoes.length=0;passoEvento=null;
 
  if(gpsApoioOn)try{AndroidWifi.stopTracking()}catch(e){}
  gpsApoioOn=emGps=false;pulso=ultimoDetector=0;fontePasso='';
@@ -734,11 +737,46 @@ window.onGpsFix=(lat,lon,acc,speed,bearing,hasBearing,speedAccuracy,bearingAccur
 
 
 
-window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,ciclo=false)=>{
+function salvarPassada(cm){
+ if(!Number.isFinite(cm)||cm<40||cm>110){$('calibrado').textContent='Informe um passo entre 40 e 110 cm.';return}
+ $('passoCm').value=String(Math.round(cm));
+ $('calibrado').textContent='Passo em linha reta: '+$('passoCm').value+' cm. Redução automática em curvas.';
+ try{localStorage.setItem('passada71',$('passoCm').value)}catch(e){}
+}
+$('passos10').oninput=()=>{
+ const n=Number($('passos10').value);
+ if(n>=10&&n<=25&&Number.isInteger(n))salvarPassada(1000/n);
+ else $('calibrado').textContent='Para calibrar, informe de 10 a 25 passos em 10 m.';
+};
+$('passoCm').onchange=()=>{$('passos10').value='';salvarPassada(Number($('passoCm').value))};
+try{const cm=Number(localStorage.getItem('passada71'));if(cm>=40&&cm<=110)$('passoCm').value=String(cm)}catch(e){}
+// Use o relógio dos sensores para relacionar a passada ao rumo do mesmo instante.
+function estimarPasso(t,referencia){
+ const janela=orientacoes.filter(p=>p.t>=t-400&&p.t<=t+35);
+ if(!janela.length)return {hd:referencia,fator:1};
+ const fim=janela[janela.length-1],primeiro=janela[0];
+ const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ const giro=Math.abs(delta(fim.h,primeiro.h));
+ const tempo=fim.t-primeiro.t;
+ const velocidade=janela.length>=5&&tempo>=220?giro*1000/tempo:0;
+ // Evite interpretar o balanço lateral da mão como uma curva.
+ let soma=0,s=0,c=0;
+ for(let i=0;i<janela.length;i++){
+  const p=janela[i];
+  if(i)soma+=Math.abs(delta(p.h,janela[i-1].h));
+  if(fim.t-p.t<=(velocidade>.6?80:200)){s+=Math.sin(p.h);c+=Math.cos(p.h)}
+ }
+ const curva=giro>.19&&giro>=.68*soma;
+ const fator=curva?Math.max(.25,1-Math.max(0,velocidade-.5)*.56):1;
+ return {hd:Math.atan2(s,c),fator}
+}
+window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,ciclo=false,stamp=Date.now())=>{
  if(!sensorTrackingActive)return;
  const now=Date.now();
  if(hasHeading&&Number.isFinite(yaw)){
   if(!esperaAccel||now-pulso<2500)usarSensores();
+  if(!orientacoes.length||stamp>orientacoes[orientacoes.length-1].t)orientacoes.push({t:stamp,h:yaw});
+  while(orientacoes.length>60||orientacoes.length&&orientacoes[0].t<stamp-1600)orientacoes.shift();
   sensorHeading=yaw;sensorAbs=!!absolute;sensorHeadingAt=now;if(sensorHeadingStart===null)sensorHeadingStart=yaw;
   if(passoPendente){
    const p=passoPendente;passoPendente=null;
@@ -746,7 +784,7 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,c
   }
  }
  if(stepEvent===1){
-  if(now-sensorLastStepAt<300)return;
+  if(now-sensorLastStepAt<300||passoEvento!==null&&stamp-passoEvento<300)return;
   if(sensorHeadingStart===null||now-sensorHeadingAt>3000){passoPendente={t:now,acc:porAcelerometro,ciclo};$('gpsInfo').textContent='Passo detectado, mas sem leitura de direção. '+(gpsApoioOn?'O GPS assume o trajeto.':'Gire o celular devagar.');return}
   usarSensores();
   if(!porAcelerometro){
@@ -759,15 +797,17 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,c
    if(ultimoPico&&intervalo<310)return;
    ultimoPico=now;
    if(intervalo>1500)candidato=null;
-   if(!ciclo&&(intervalo>1500||!candidato&&!sensorLastStepAt)){candidato={t:now,hd:sensorHeading};return}
-   if(candidato){avancar(candidato.t,candidato.hd);candidato=null}
+   if(!ciclo&&(intervalo>1500||!candidato&&!sensorLastStepAt)){candidato={t:now,hd:sensorHeading,stamp};return}
+   if(candidato){avancar(candidato.t,candidato.hd,candidato.stamp);candidato=null}
   }
-  avancar(now,sensorHeading);
+  avancar(now,sensorHeading,stamp);
  }
- function avancar(now,hd){
+ function avancar(now,ref,instante){
+  passoEvento=instante;
+  const {hd,fator}=estimarPasso(instante,ref);
   ultimoAvanco=now;
   if(emGps){segmento++;emGps=false}baseGps=null;confirmacoes=0;  sensorLastStepAt=now;sensorStepCount++;
-  const d=passoM()*GPS_MAP_SCALE;
+  const d=passoM()*GPS_MAP_SCALE*fator;
   const x=visualPos.x+Math.sin(hd)*d,y=visualPos.y-Math.cos(hd)*d;
   registrarAmostra('sensor',x,y);
   $('gpsInfo').textContent=textoFusao();
