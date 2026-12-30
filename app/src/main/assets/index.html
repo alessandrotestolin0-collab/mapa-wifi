@@ -36,46 +36,145 @@ nav button[aria-selected=true]{color:#ff7a1a;box-shadow:inset 0 3px #ff6a00}body
 
 .canais{display:flex;gap:8px}.canais button[aria-selected=true]{background:linear-gradient(90deg,#e8102c,#ff6a00);color:white}.canalrow{display:grid;grid-template-columns:44px 1fr 52px;gap:8px;align-items:center;margin:9px 0;font-size:13px}.canalbar{height:12px;background:#302b31;border-radius:8px;overflow:hidden}.canalbar i{display:block;height:100%;border-radius:8px}.redecanal{padding:10px 0;border-top:1px solid #39323a}.redecanal strong{display:block}.canalmeta{font-size:12px;color:#a99eaa}
 #tmapa{overflow-y:auto!important}#tmapa #area{flex:none;height:min(58vh,480px)}#c{position:absolute;inset:0;width:100%;height:100%;z-index:1;background:transparent}#vivo{z-index:2}
+
+/* Interface de campo · SIM Digital */
+body{font:14px/1.45 Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,nav{flex:none;background:#0c0b0d}
+header{gap:11px;padding:10px 16px}
+header .marca{font-size:16px;letter-spacing:-.35px}
+header .marca span{font-size:14px;font-weight:500;padding-left:10px;margin-left:7px;border-left:1px solid #39323a}
+#rede{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#det{font-size:11px;line-height:1.35}
+.tela{gap:12px;padding:16px;align-items:stretch}
+.tela>*:not(#area),.pe>*{flex-shrink:0;min-width:0}
+.card,.tres div,.painel{border:1px solid #2a262b;border-radius:15px;padding:16px}
+.card h2,.painel h2{font-size:16px;font-weight:700;letter-spacing:-.25px;line-height:1.3}
+.card p{margin:6px 0 12px}
+.card p:last-child{margin-bottom:0}
+.selo{display:flex;align-items:center;gap:8px;color:#ff9a45;font-size:11px;letter-spacing:1.25px;font-weight:700;text-transform:uppercase}
+.selo:before{content:"";width:18px;height:3px;border-radius:3px;background:linear-gradient(90deg,#e8102c,#ff6a00)}
+.titulo{margin:3px 0 0;font-size:22px;letter-spacing:-.65px;line-height:1.25}
+button,select,input{font-family:inherit}
+button,select{min-height:44px;border-radius:10px;font-size:14px;line-height:1.25;font-weight:650}
+button{padding:11px 8px;cursor:pointer}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ff9a45;outline-offset:2px}
+.pri{font-size:15px;font-weight:700}
+.icon{width:21px;height:21px;flex:none;vertical-align:middle;pointer-events:none}
+nav{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #2a262b}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 0 8px;border-radius:0;font-size:12px;font-weight:600;min-width:0}
+nav button[aria-selected=true]{background:#19171b;box-shadow:inset 0 2px #ff6a00}
+nav .icon{width:22px;height:22px}
+#guia{padding:22px 20px;gap:0;justify-content:flex-start}
+#guia .intro{width:100%;max-width:480px;margin:auto}
+.identidade{display:flex;gap:12px;align-items:center;margin-bottom:26px}
+.identidade .marca{font-size:21px}
+#guia h1{font-size:29px;line-height:1.12;letter-spacing:-1px;margin:8px 0 20px}
+#guia .p{padding:13px 0;border-top:1px solid #2a262b;gap:14px}
+#guia .p b{width:29px;height:29px;border-radius:9px;font-size:13px}
+.p strong{display:block;font-size:15px;margin-bottom:3px}
+#ok{width:100%;margin-top:14px}
+#medidor>svg{max-width:238px;display:block;margin:0 auto}
+#q{font-size:22px;letter-spacing:-.5px}
+#expl{font-size:13px;margin:2px 0 0}
+#medidor{padding:14px 16px 16px}
+.tres{gap:7px}
+.tres div{padding:13px 2px;min-width:0;border-radius:12px}
+.tres b{font-size:clamp(15px,4.5vw,20px);letter-spacing:-.45px}
+.tres .mut{font-size:12px}
+#speedtest{background:linear-gradient(145deg,#21151b,#171319);border-color:#55303a}
+#speedtest h2{display:flex;gap:9px;align-items:center}
+#speedtest .icon{color:#ff9a45}
+#startSpeedTest{width:100%}
+#hist{height:76px}
+.esc{grid-template-columns:10px 72px 1fr;row-gap:12px;column-gap:9px}
+.esc i{height:10px;width:10px;border-radius:50%}
+#tmapa #area{min-height:255px;height:clamp(255px,49vh,530px)}
+#camstatus{top:12px;left:12px;max-width:calc(100% - 24px);border-radius:11px;font-size:12px;line-height:1.4;padding:8px 11px}
+#vivo{left:12px;bottom:12px;border-radius:10px}
+.pe{padding:12px 14px 22px;gap:11px;flex:none}
+#escala{padding:4px 10px;font-size:11px}
+#modos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#modos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 0;font-size:12px}
+#msg,#gpsInfo,#saved{font-size:12px;line-height:1.45}
+#gpsStart,#gpsStop{min-height:48px}
+#gpsStop{border:1px solid #55303a;font-size:15px}
+.b:not(#modos) .icon{margin-right:7px;width:18px;height:18px}
+.painel{background:#19171b;display:grid;gap:14px;padding:14px}
+.painel h2{margin:0}
+.painel label{color:#c3cee0;font-size:13px}
+.painel>label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#opacidade{min-width:65px}
+#filtro{background:#0c0b0d;color:#eef2f8;border:1px solid #51434b;padding:8px}
+#passoCm{min-height:44px;text-align:center;font-size:16px}
+#saved:empty{display:none}
+#saved{text-align:center}
+#folha{max-height:86vh;overflow:auto}
+#tcanal24 .card:first-child,#tcanal5 .card:first-child{border-color:#39323a}
+#scanstatus24,#scanstatus5{font-size:12px}
+.redecanal{overflow-wrap:anywhere}
+.redecanal strong{color:#eef2f8;font-size:14px}
+#resumo>p:first-child{margin:0;color:#8fa0bc;font-size:13px}
+#resumo table{table-layout:fixed;overflow-wrap:anywhere;font-size:13px}
+#resumo td:last-child{text-align:right}
+.barra{grid-template-columns:76px 1fr 40px;margin:11px 0}
+.barra span:last-child{text-align:right}
+@media(max-width:359px){.tela:not(#tmapa),.pe{padding-left:10px;padding-right:10px}#modos button,nav button{font-size:11px}.card{padding:12px}.tres .mut{font-size:11px}.b button:not(.pri){font-size:12px}}
+@media(min-width:760px){.tela:not(#tmapa),.pe{width:min(100%,780px);margin-inline:auto}nav{padding-inline:calc((100% - 740px)/2)}}
+@media(max-height:500px){header{padding-block:5px}nav button{flex-direction:row}#tmapa #area{min-height:200px;height:60vh}}
+.card .titulo{font-size:21px;margin:6px 0 8px}
+#modos button{min-width:0}
+#resumo>.card{flex:none}
+#guia .p>div{min-width:0}
+#tsinal .card,#tres .card,#tmapa .pe{overflow-wrap:anywhere}
+#camstatus{overflow-wrap:anywhere}
+#tmapa .pe .painel>.b>label{min-width:0}
+#tmapa .pe .painel>label{flex-wrap:wrap}
+#tmapa .pe .painel select{max-width:100%}
+#tmapa .pe .b{min-width:0}
+#tmapa .pe .b button{min-width:0}
+.tela .card{flex:none}
+#tsinal .tres,#tres .tres{flex:none}
 </style></head><body>
-<div id="guia"><img src="logo.png" alt="SIM Digital" width="120" height="120" style="align-self:center;flex:none"><h1 style="text-align:center"><span class="marca" style="font-size:26px"><b>SIM</b> <i>Digital</i></span><br>Mapa Wi-Fi</h1>
-<div class="p"><b>1</b><div><strong>Conecte no Wi-Fi do local</strong><div class="mut">O app registra o RSSI (dBm) informado pelo Android para a rede conectada.</div></div></div>
-<div class="p"><b>2</b><div><strong>Inicie o mapa</strong><div class="mut">Segure o celular voltado para a frente. Passos e direção estimam o percurso. O GPS assume se necessário e pode ser impreciso em interiores.</div></div></div>
-<div class="p"><b>3</b><div><strong>Meça o sinal</strong><div class="mut">Caminhe devagar. Cinza indica trajeto sem leitura Wi-Fi. A câmera é opcional. Para medir um ponto fixo, toque no mapa e aguarde 5 segundos.</div></div></div>
-<div class="p"><b>4</b><div><strong>Veja o resumo</strong><div class="mut">Mostra o sinal de cada cômodo.</div></div></div>
-<button class="pri" id="ok">Entendi</button></div>
-<header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i> · Mapa Wi-Fi</div><div id="rede"></div><div id="det"></div></div></header>
+<div id="guia" role="dialog" aria-modal="true" aria-labelledby="bemvindo"><div class="intro"><div class="identidade"><img src="logo.png" alt="" width="64" height="64"><div><div class="marca"><b>SIM</b> <i>Digital</i></div><div class="mut">Mapa Wi-Fi</div></div></div><div class="selo">Guia de campo</div><h1 id="bemvindo">Como medir a cobertura Wi-Fi</h1>
+<div class="p"><b>1</b><div><strong>Conecte-se à rede do local</strong><div class="mut">Confira o nome da rede e a intensidade do sinal em dBm.</div></div></div>
+<div class="p"><b>2</b><div><strong>Inicie o mapa</strong><div class="mut">Mantenha o celular voltado para a frente. Os sensores estimam o percurso. O GPS serve de reserva.</div></div></div>
+<div class="p"><b>3</b><div><strong>Caminhe pelo ambiente</strong><div class="mut">A nuvem mostra o sinal e o traço cinza indica trechos sem leitura. Para medir um ponto fixo, pare por 5 segundos.</div></div></div>
+<div class="p"><b>4</b><div><strong>Confira o resumo</strong><div class="mut">Compare o sinal nos cômodos e identifique os pontos de cobertura fraca.</div></div></div>
+<button class="pri" id="ok">Acessar painel</button></div></div>
+<header><img src="logo.png" alt="SIM Digital" width="44" height="44"><div style="flex:1;min-width:0"><div class="marca"><b>SIM</b> <i>Digital</i><span>Mapa Wi-Fi</span></div><div id="rede"></div><div id="det"></div></div></header>
 <main>
 <section class="tela" id="tsinal">
-<div class="card" id="speedtest" style="text-align:center;padding:18px;background:linear-gradient(145deg,#21151b,#171319);border:1px solid #55303a"><div class="marca" style="font-size:20px"><b>SIM</b> <i>Digital</i></div><div style="font-size:18px;font-weight:800;margin:8px 0 4px">TESTE DE VELOCIDADE</div><p class="mut" style="margin:0 0 14px">Meça o desempenho da sua conexão com download, upload e ping.</p><div style="display:flex;justify-content:center;gap:18px;margin:10px 0 16px;color:#ff9a45;font-size:12px;font-weight:700"><span>↓ DOWNLOAD</span><span>↑ UPLOAD</span><span>◷ PING</span></div><button id="startSpeedTest" class="pri" style="width:100%;padding:16px;font-size:17px">INICIAR TESTE</button><p class="mut" style="font-size:11px;margin:10px 0 0">Medição realizada pelo Minha Conexão.</p></div>
-<div class="card" id="medidor"><svg viewBox="0 0 220 130"><path d="M20 115A90 90 0 0 1 200 115" fill="none" stroke="#22304b" stroke-width="18" stroke-linecap="round"/><path id="arco" d="M20 115A90 90 0 0 1 200 115" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><text id="pc" x="110" y="96" text-anchor="middle" fill="#eef2f8" font-size="44" font-weight="800">--</text><text id="v" x="110" y="120" text-anchor="middle" fill="#8fa0bc" font-size="14"></text></svg><div id="q"></div><p id="expl"></p></div>
-<div class="tres"><div><b id="banda">--</b><span class="mut">Frequência</span></div><div><b id="vel">--</b><span class="mut">Mbps (link)</span></div><div><b id="media">--</b><span class="mut">Média 1 min</span></div></div>
-<div class="card"><h2>Sinal no último minuto (dBm real)</h2><canvas id="hist"></canvas></div>
-<div class="card"><h2>O que cada cor significa</h2><div class="esc" id="esc"></div></div>
+
+<div class="card" id="medidor"><div class="selo">Sinal da rede</div><svg viewBox="0 0 220 130"><path d="M20 115A90 90 0 0 1 200 115" fill="none" stroke="#22304b" stroke-width="18" stroke-linecap="round"/><path id="arco" d="M20 115A90 90 0 0 1 200 115" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><text id="pc" x="110" y="96" text-anchor="middle" fill="#eef2f8" font-size="44" font-weight="800">--</text><text id="v" x="110" y="120" text-anchor="middle" fill="#8fa0bc" font-size="14"></text></svg><div id="q"></div><p id="expl"></p></div>
+<div class="tres"><div><b id="banda">--</b><span class="mut">Frequência</span></div><div><b id="vel">--</b><span class="mut">Link (Mbps)</span></div><div><b id="media">--</b><span class="mut">Média · 1 min</span></div></div><div class="card" id="speedtest"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18a10 10 0 1118 0M12 14l5-6M12 14h.01"/></svg>Teste de velocidade</h2><p class="mut">Meça download, upload e ping com o Minha Conexão.</p><button id="startSpeedTest" class="pri">Iniciar teste</button></div>
+<div class="card"><h2>Histórico do sinal · 60 s (dBm)</h2><canvas id="hist"></canvas></div>
+<div class="card"><h2>Classificação do sinal</h2><div class="esc" id="esc"></div></div>
 </section>
 <section class="tela" id="tmapa" hidden>
 <div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
-<div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div><p id="msg" role="status">Toque em Iniciar trajeto automático e caminhe pelo ambiente. O mapa será preenchido pelas leituras registradas.</p>
-<div class="b" id="modos"><button data-m="trajeto" class="pri">Trajeto automático</button><button data-m="ponto">Ponto fixo</button><button data-m="rot">Roteador</button><button data-m="comodo">Cômodo</button></div>
-<div class="b"><button id="gpsStart" class="pri">Iniciar mapa (sensores + GPS)</button><button id="gpsStop" hidden>Parar trajeto</button></div><div class="mut" id="gpsInfo">Toque em Iniciar mapa e caminhe. O app usa os sensores de passos e direção e o GPS como apoio.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Transparência do mapa sobre a câmera</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b"><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><div class="mut" id="saved"></div><label>Exibir mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label>
-<div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div>
+<div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div>
+<div class="b" id="modos"><button data-m="trajeto" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11L21 3l-8 19-2-9z"/></svg>Trajeto</button><button data-m="ponto"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1116 0M15 10a3 3 0 11-6 0 3 3 0 016 0"/></svg>Ponto fixo</button><button data-m="rot"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h18v6H3zM6 17h.1M10 17h.1M12 14V9M8 7Q12 3 16 7M5 4Q12 -2 19 4"/></svg>Roteador</button><button data-m="comodo"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3zM12 3v7M3 14h9v7"/></svg>Cômodo</button></div>
+<div class="b"><button id="gpsStart" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg>Iniciar mapa</button><button id="gpsStop" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg>Parar trajeto</button></div><p id="msg" role="status">Inicie o mapa e caminhe devagar pelo ambiente.</p><div class="mut" id="gpsInfo">Sensores de movimento com GPS de reserva. A câmera é opcional.</div>
+<div class="painel"><h2>Ajustes de medição</h2><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo fixo (cm). Divida 1.000 pelos passos em 10 m.</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
 </section>
 <section class="tela" id="tcanal24" hidden>
-<div class="card"><h2>Análise de canais · 2,4 GHz</h2><p class="mut">Redes detectadas pelo rádio Wi-Fi do Android. A leitura começa automaticamente ao abrir esta aba.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri">Buscar redes próximas</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
-<div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas em cada canal. Mais redes no mesmo canal podem aumentar a disputa pelo meio.</p><div id="chart24"></div></div>
+<div class="card"><div class="selo">Espectro Wi-Fi</div><h2 class="titulo">Canais de 2,4 GHz</h2><p class="mut">A busca começa ao abrir esta aba. Confira a idade das leituras na lista de redes.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 10.4 9M20 2v6h-6"/></svg>Atualizar redes</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart24"></div></div>
 <div class="card"><h2>Redes encontradas em 2,4 GHz</h2><div id="list24" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Orientação</h2><p class="mut">Em 2,4 GHz, os canais 1, 6 e 11 são os conjuntos não sobrepostos mais usados em redes de 20 MHz. A melhor escolha depende das redes próximas e da largura configurada.</p></div>
 </section>
 <section class="tela" id="tcanal5" hidden>
-<div class="card"><h2>Análise de canais · 5 GHz</h2><p class="mut">Mesmo padrão visual da análise de 2,4 GHz: blocos por canal, largura em MHz e intensidade do sinal. A leitura começa automaticamente ao abrir esta aba.</p><div class="b" style="margin-top:10px"><button id="scan5" class="pri">Buscar redes próximas</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
-<div class="card"><h2>Ocupação por canal</h2><p class="mut">Quantidade de redes detectadas por canal, com a mesma visualização em blocos da faixa de 2,4 GHz. A disponibilidade depende do país, aparelho e roteador.</p><div id="chart5"></div></div>
+<div class="card"><div class="selo">Espectro Wi-Fi</div><h2 class="titulo">Canais de 5 GHz</h2><p class="mut">A busca começa ao abrir esta aba. Confira a idade das leituras na lista de redes.</p><div class="b" style="margin-top:10px"><button id="scan5" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 10.4 9M20 2v6h-6"/></svg>Atualizar redes</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart5"></div></div>
 <div class="card"><h2>Redes encontradas em 5 GHz</h2><div id="list5" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
 </section>
-<section class="tela" id="tres" hidden><div id="resumo" style="display:contents"></div></section>
+<section class="tela" id="tres" hidden><div><div class="selo">Resumo</div><h2 class="titulo">Cobertura Wi-Fi</h2></div><div id="resumo" style="display:contents"></div></section>
 </main>
-<nav><button data-t="tsinal" aria-selected="true">Sinal</button><button data-t="tmapa" aria-selected="false">Mapa</button><button data-t="tcanal24" aria-selected="false">2,4 GHz</button><button data-t="tcanal5" aria-selected="false">5 GHz</button><button data-t="tres" aria-selected="false">Resumo</button></nav>
+<nav aria-label="Navegação principal"><button data-t="tsinal" aria-selected="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8Q12 -1 22 8M5 12Q12 5 19 12M8.5 15.5Q12 12 15.5 15.5M12 19h.01"/></svg>Sinal</button><button data-t="tmapa" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>Mapa</button><button data-t="tcanal24" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V12h4v8zM10 20V5h4v15zM17 20V9h4v11z"/></svg>2,4 GHz</button><button data-t="tcanal5" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-6h4v6zM10 20V9h4v11zM17 20V3h4v17z"/></svg>5 GHz</button><button data-t="tres" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg>Resumo</button></nav>
 <script>
 const $=id=>document.getElementById(id);
 $('startSpeedTest').onclick=()=>{try{AndroidWifi.openSpeedTest()}catch(e){msg('Não foi possível abrir o teste de velocidade.')}};
