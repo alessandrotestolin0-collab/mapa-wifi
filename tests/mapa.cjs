@@ -1,6 +1,6 @@
 const html=require("fs").readFileSync("app/src/main/assets/index.html","utf8");
 if(html.includes('id="alinhar"')||html.includes('id="retorno"')||html.includes('passoGuiado'))throw Error('Retorno guiado presente');
-const run=new Function(`let clock=100000,Date={now:()=>clock},els={},noop=()=>{},ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop}),saved;
+const run=new Function(`const navigator={mediaDevices:{}};let clock=100000,Date={now:()=>clock},els={},noop=()=>{},ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop}),saved;
 function el(){return {style:{},dataset:{},children:[],addEventListener:noop,setAttribute:noop,append:noop,getContext:()=>ctx,clientWidth:350,clientHeight:450,hidden:true,value:'',blur:noop,getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture:noop}}
 let document={addEventListener:noop,getElementById:id=>els[id]??=el(),querySelectorAll:()=>[],createElement:el},window={},devicePixelRatio=1,addEventListener=noop,setInterval=noop,clearTimeout=noop,localStorage={getItem:()=>null,setItem:(k,v)=>saved=v};
 let net={rssi:-60,ssid:'A',freq:5180,bssid:'aa:bb:cc:dd:ee:ff'},AndroidWifi=window.AndroidWifi={read:()=>JSON.stringify(net),startMotionTracking:()=>'heading=1;steps=1',startTracking:()=>'iniciado',stopTracking:noop,stopMotionTracking:noop,stopArTracking:noop};
@@ -242,5 +242,27 @@ for(let i=0;i<10;i++)orientacoes.push({t:i*40,h:(i%2?1:-1)*(pi-.03)});
 check(Math.abs(estimarPasso(360,0).hd)>3.10&&estimarPasso(360,0).fator===1);
 orientacoes.push({t:800,h:0});
 check(Math.abs(estimarPasso(360,0).hd)>3.10);
+
+let aberturas=0,paradas=0,preferencia;
+const stream={getTracks:()=>[{stop:()=>paradas++}]};
+navigator.mediaDevices.getUserMedia=async()=>{aberturas++;return stream};
+localStorage.setItem=(k,v)=>{if(k==='cameraFundo')preferencia=v};
+cam.play=async()=>{};
+$('tmapa').hidden=false;
+const qtd=gpsPath.length;
+await sincronizarCamera();check(aberturas===0);
+await interruptor.onclick();check(cameraStream===stream&&preferencia==='1');
+await interruptor.onclick();check(!cameraStream&&preferencia==='0'&&paradas===1&&cam.srcObject===null);
+check(gpsActive&&gpsPath.length===qtd);
+await interruptor.onclick();$('tmapa').hidden=true;await sincronizarCamera();
+check(paradas===2&&!cameraStream&&camDesejada);
+$('tmapa').hidden=false;await sincronizarCamera();check(cameraStream===stream);
+await interruptor.onclick();
+let liberar;
+navigator.mediaDevices.getUserMedia=()=>new Promise(r=>liberar=r);
+const pendente=interruptor.onclick();await interruptor.onclick();liberar(stream);await pendente;
+check(!cameraStream&&paradas===4&&cam.style.display==='none');
+navigator.mediaDevices.getUserMedia=async()=>{throw {name:'NotAllowedError'}};
+await interruptor.onclick();check(!camDesejada&&!!camErro&&gpsActive&&gpsPath.length===qtd);
 return n})()`);
 run().then(n=>console.log(n+" verificações aprovadas")).catch(err=>{console.error(err);process.exitCode=1});

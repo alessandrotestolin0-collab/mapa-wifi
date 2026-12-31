@@ -21,6 +21,10 @@ function verify(){
   for(const tab of document.querySelectorAll('nav button')){
    tab.click()
    const view=document.getElementById(tab.dataset.t)
+   if(view.id==='tmapa'){
+    const sw=document.querySelector('#camSwitch');
+    if(!sw||!sw.clientWidth||sw.getBoundingClientRect().left<document.querySelector('#vivo').getBoundingClientRect().right)issues.push('camera');
+   }
    if(view.hidden||view.clientHeight<1)issues.push('nav '+tab.dataset.t)
    for(const el of [view,...document.querySelectorAll('header,nav,nav button,.card,#modos,.painel,#gpsStart,.pe')]){
     if(el.clientWidth)checkWidth(el)

@@ -135,6 +135,13 @@ nav .icon{width:22px;height:22px}
 #tmapa .pe .b button{min-width:0}
 .tela .card{flex:none}
 #tsinal .tres,#tres .tres{flex:none}
+#camSwitch{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:8px;background:#141d30;border:1px solid #ffffff33;border-radius:10px;padding:8px 10px;font-size:13px;color:#eef2f8}
+#camSwitch i{display:block;width:34px;height:20px;background:#51434b;border-radius:12px;padding:3px}
+#camSwitch i:after{content:"";display:block;width:14px;height:14px;background:#fff;border-radius:50%}
+#camSwitch[aria-checked=true] i{background:linear-gradient(90deg,#e8102c,#ff6a00)}
+#camSwitch[aria-checked=true] i:after{transform:translateX(14px)}
+#vivo{max-width:calc(100% - 154px);font-size:13px}
+@media(max-width:359px){#vivo{padding:7px 8px;font-size:12px;left:7px}#camSwitch{right:7px}}
 </style></head><body>
 <div id="guia" role="dialog" aria-modal="true" aria-labelledby="bemvindo"><div class="intro"><div class="identidade"><img src="logo.png" alt="" width="64" height="64"><div><div class="marca"><b>SIM</b> <i>Digital</i></div><div class="mut">Mapa Wi-Fi</div></div></div><div class="selo">Guia de campo</div><h1 id="bemvindo">Como medir a cobertura Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte-se à rede do local</strong><div class="mut">Confira o nome da rede e a intensidade do sinal em dBm.</div></div></div>
@@ -152,10 +159,10 @@ nav .icon{width:22px;height:22px}
 <div class="card"><h2>Classificação do sinal</h2><div class="esc" id="esc"></div></div>
 </section>
 <section class="tela" id="tmapa" hidden>
-<div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div></div>
+<div id="area"><canvas id="c"></canvas><video id="cam" autoplay muted playsinline></video><div id="camstatus">Câmera desligada</div><div id="vivo"></div><button id="camSwitch" role="switch" aria-label="Câmera de fundo" aria-checked="false">Câmera<i aria-hidden="true"></i></button></div>
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div>
 <div id="modos" class="selo">Trajeto automático</div>
-<div class="b"><button id="gpsStart" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg>Iniciar mapa</button><button id="gpsStop" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg>Parar trajeto</button></div><p id="msg" role="status">Inicie o mapa e caminhe devagar pelo ambiente.</p><div class="mut" id="gpsInfo">Sensores de movimento com GPS de reserva. A câmera é opcional.</div>
+<div class="b"><button id="gpsStart" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg>Iniciar mapa</button><button id="gpsStop" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg>Parar trajeto</button></div><p id="msg" role="status">Inicie o mapa e caminhe devagar pelo ambiente.</p><div class="mut" id="gpsInfo">Sensores de movimento com GPS de reserva. Use o interruptor Câmera para exibir o ambiente ao fundo.</div>
 <div class="painel"><h2>Ajustes de medição</h2><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo em linha reta (cm)</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" style="align-items:center"><label for="passos10" style="flex:1">Calibrar em 10 m<br><small>Informe quantos passos deu em linha reta.</small></label><input id="passos10" type="number" inputmode="numeric" min="10" max="25" placeholder="Ex. 14" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b;font-size:16px"></div><div class="mut" id="calibrado" role="status">Nas curvas, o app estima passos mais curtos.</div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
@@ -346,7 +353,7 @@ function resumo(){const pts=filtrados();const r=$('resumo');const esc=t=>t.repla
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}if(b.dataset.t==='tmapa'){camDesejada=true;abrirCamera()}else if(!(sensorTrackingActive||gpsApoioOn||gpsActive)&&camDesejada){camDesejada=false;pararCamera()}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}sincronizarCamera();
 if(b.dataset.t=='tres')resumo();if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
 $('ok').addEventListener('click',()=>{$('guia').hidden=true;});
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
@@ -427,23 +434,46 @@ function acompanharPontos(prev,cur,features){
  }
  return matches;
 }
-async function iniciarCamera(analisar=true){
- try{
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Câmera indisponível nesta versão do Android/WebView.');
-  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
-  cam.srcObject=cameraStream;cam.style.display='block';await cam.play();
-  camErro='';camStatus.textContent='Câmera ativa';camStatus.className='ativo';
-  cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;if(analisar)cameraTimer=setInterval(analisarQuadro,220);return true;
- }catch(e){camErro=(e&&e.name==='NotAllowedError')?'bloqueada. Permita em Configurações > Apps > Mapa Wi-Fi > Permissões':((e&&e.message)||'indisponível');camStatus.textContent='Câmera: '+camErro;camStatus.className='erro';return false}
+// O vídeo serve apenas de fundo. Nunca inicie ou encerre sensores por aqui.
+let camDesejada=false,camAbrindo=false,camErro='',camPausa=false,camPedido=0;
+const interruptor=$('camSwitch');
+try{camDesejada=localStorage.getItem('cameraFundo')==='1'}catch(e){}
+function atualizarInterruptor(){
+ interruptor.setAttribute('aria-checked',String(camDesejada));
 }
-let camDesejada=false,camAbrindo=false,camErro='';
-/* A câmera traseira é só a imagem de fundo: não define posição. */
-async function abrirCamera(){if(cameraStream||camAbrindo)return !!cameraStream;camAbrindo=true;const ok=await iniciarCamera(false);camAbrindo=false;return ok}
+atualizarInterruptor();
+function podeAbrir(){return camDesejada&&!camPausa&&!document.hidden&&!$('tmapa').hidden}
 function pararCamera(){
- if(cameraTimer)clearInterval(cameraTimer);cameraTimer=null;
- if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cam.srcObject=null;cam.style.display='none';
- camStatus.textContent='Câmera desligada';camStatus.className='';cameraLast=null;cameraVector=null;cameraMotionStrength=0;cameraHeading=0;
+ camPedido++;camAbrindo=false;
+ if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+ cameraStream=null;cam.srcObject=null;cam.style.display='none';
+ camStatus.textContent='Câmera desligada';camStatus.className='';
 }
+function falhaCamera(aviso){
+ pararCamera();camErro=aviso;camDesejada=false;atualizarInterruptor();
+ try{localStorage.setItem('cameraFundo','0')}catch(e){}
+ statusMapa()
+}
+async function sincronizarCamera(){
+ if(!podeAbrir()){pararCamera();return}
+ if(cameraStream||camAbrindo)return;
+ camAbrindo=true;camErro='';const pedido=++camPedido;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Câmera indisponível');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
+  if(pedido!==camPedido||!podeAbrir()){stream.getTracks().forEach(t=>t.stop());return}
+  cameraStream=stream;
+  for(const t of stream.getTracks())t.onended=()=>{if(cameraStream===stream)falhaCamera('Câmera interrompida. Toque para tentar novamente.')};
+  cam.srcObject=stream;cam.style.display='block';await cam.play();
+ }catch(e){
+  if(pedido===camPedido)falhaCamera(e.name==='NotAllowedError'?'Permita o acesso à câmera nas configurações do aplicativo.':'Câmera indisponível. Tente novamente.')
+ }finally{if(pedido===camPedido){camAbrindo=false;statusMapa()}}
+}
+interruptor.onclick=()=>{
+ camDesejada=!camDesejada;camErro='';atualizarInterruptor();
+ try{localStorage.setItem('cameraFundo',camDesejada?'1':'0')}catch(e){}
+ return sincronizarCamera()
+};
 function analisarQuadro(){
  if(!cameraStream||cam.readyState<2)return;
  frameCtx.drawImage(cam,0,0,128,96);
@@ -608,12 +638,12 @@ function registrarAmostra(origem,x,y){
 }
 function statusMapa(){
  const el=$('camstatus');
- if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro?'Câmera: '+camErro:'Abrindo a câmera…');el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
+ if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro||(camAbrindo?'Abrindo a câmera…':'Câmera desligada · toque em Iniciar mapa'));el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
  const a=[];
  a.push(ultimoAvanco&&Date.now()-ultimoAvanco<1400?'Caminhando':'Parado / aguardando movimento');
  if(sensorTrackingActive&&!emGps)a.push(sensorStepCount+' passos',fontePasso||(esperaAccel&&pulso?'acelerômetro ativo':'aguardando passos'),sensorHeadingStart===null?'sem direção':(sensorAbs?'orientação':'giroscópio'));else a.push('GPS/localização');
  a.push(gpsAccuracy!=null&&fusao.org?'GPS ±'+Math.round(gpsAccuracy)+' m':(gpsApoioOn?'buscando GPS':'GPS em reserva'));
- a.push(cameraStream?'câmera':(camErro?'câmera bloqueada':'sem câmera'));
+ a.push(cameraStream?'câmera':(camErro?'câmera indisponível':'sem câmera'));
  el.textContent=a.join(' · ');el.className=sensorTrackingActive&&sensorHeadingStart===null?'erro':'ativo';
 }
 function textoFusao(){
@@ -900,11 +930,11 @@ $('gpsStop').onclick=()=>{
 
 $('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.opacity=String(v/100);$('opacidadevalor').textContent=v+'%'};$('opacidade').oninput();
 /* Ao sair do app e voltar, religa sensores, GPS e câmera sem perder o mapa. */
-window.onAppPause=()=>{guardar();if(cameraStream)pararCamera()};
+window.onAppPause=()=>{camPausa=true;pararCamera();guardar()};
 window.onAppResume=()=>{
  if(gpsActive){segmento++;iniciarFontes()}
 
- if(camDesejada)abrirCamera();
+ camPausa=false;sincronizarCamera();
 };
 document.addEventListener('visibilitychange',()=>{document.hidden?window.onAppPause():window.onAppResume()});
 let gravado='',imagem='';
