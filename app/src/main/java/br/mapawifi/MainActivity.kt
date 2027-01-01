@@ -43,11 +43,8 @@ class MainActivity : Activity() {
     private var tracking = false
     private var sensorManager: SensorManager? = null
     private var motionListener: SensorEventListener? = null
-    private var arSession: Session? = null
-    private var arThread: HandlerThread? = null
-    private var arHandler: Handler? = null
-    private var arInstallRequested = false
-    private var arLoop: Runnable? = null
+    private var arInstallRequested=false
+    private var visual:Visual?=null
     private var motionHandler: Handler? = null
     private var motionCheck: Runnable? = null
     private var pendingCamera: PermissionRequest? = null
@@ -77,6 +74,10 @@ class MainActivity : Activity() {
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
         web.addJavascriptInterface(Ponte(), "AndroidWifi")
+        web.addJavascriptInterface(Campo(this){ notifyJs(it) },"Campo")
+        web.webViewClient=object:android.webkit.WebViewClient(){
+            override fun shouldOverrideUrlLoading(view:WebView,request:android.webkit.WebResourceRequest)=true
+        }
         web.fitsSystemWindows = true
         web.setBackgroundColor(0xFF0C0B0D.toInt())
         web.webChromeClient = object : WebChromeClient() {
@@ -116,6 +117,10 @@ class MainActivity : Activity() {
     /** A câmera é pedida só quando o mapa é aberto; a resposta libera ou nega o vídeo no WebView. */
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if(requestCode==7){
+            if(grantResults.firstOrNull()!=android.content.pm.PackageManager.PERMISSION_GRANTED)notifyJs("window.falhaVisual()")
+            else notifyJs("window.retomarVisual()")
+        }
         if (requestCode == 3) {
             val ok = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
             val req = pendingCamera
@@ -125,60 +130,24 @@ class MainActivity : Activity() {
     }
 
     /** Inicia rastreamento espacial opcional. O app continua funcional sem ARCore. */
-    private fun startArCore() {
-        if (checkSelfPermission(Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            notifyJs("window.onArStatus && window.onArStatus(false,'Permita o uso da câmera para rastreamento visual.')")
-            return
+    private fun startArCore(){
+        if(visual?.running==true)return
+        if(checkSelfPermission(Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(arrayOf(Manifest.permission.CAMERA),7);return
         }
-        try {
-            val install = ArCoreApk.getInstance().requestInstall(this, !arInstallRequested)
-            if (install == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
-                arInstallRequested = true
-                notifyJs("window.onArStatus && window.onArStatus(false,'Conclua a instalação do Google Play Services para RA e toque em iniciar novamente.')")
-                return
+        try{
+            if(ArCoreApk.getInstance().requestInstall(this,!arInstallRequested)==ArCoreApk.InstallStatus.INSTALL_REQUESTED){
+                arInstallRequested=true;return
             }
-            stopArCore()
-            val session = Session(this)
-            val config = Config(session)
-            config.updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
-            session.configure(config)
-            session.resume()
-            arSession = session
-            val thread = HandlerThread("MapaWifi-ARCore").apply { start() }
-            arThread = thread
-            val handler = Handler(thread.looper)
-            arHandler = handler
-            val loop = object : Runnable {
-                override fun run() {
-                    val active = arSession ?: return
-                    try {
-                        val frame = active.update()
-                        val camera = frame.camera
-                        val pose = camera.pose
-                        val state = camera.trackingState
-                        if (state == TrackingState.TRACKING) {
-                            val t = pose.translation
-                            val js = "window.onArPose && window.onArPose(${t[0]},${t[1]},${t[2]},true)"
-                            runOnUiThread { webView?.evaluateJavascript(js, null) }
-                        } else {
-                            runOnUiThread { webView?.evaluateJavascript("window.onArPose && window.onArPose(0,0,0,false)", null) }
-                        }
-                    } catch (_: Exception) { }
-                    if (arSession != null) handler.postDelayed(this, 50L)
-                }
-            }
-            arLoop = loop
-            handler.post(loop)
-            notifyJs("window.onArStatus && window.onArStatus(true,'Rastreamento visual ARCore ativo. Caminhe devagar e mantenha a câmera apontada para o ambiente.')")
-        } catch (e: Exception) {
-            stopArCore()
-            val reason = (e.message ?: "ARCore indisponível").replace("\\", "\\\\").replace("'", "\\'")
-            notifyJs("window.onArStatus && window.onArStatus(false,'ARCore indisponível: $reason')")
-        }
+            lateinit var worker:Visual
+            worker=Visual(this){ script->runOnUiThread {
+                if(visual===worker && worker.running) webView?.evaluateJavascript(script,null)
+            }}
+            visual=worker
+            worker.start()
+        }catch(_:Exception){notifyJs("window.falhaVisual()")}
     }
 
-
-    /** Direção: bússola + giroscópio (ou bússola + acelerômetro). Passos: detector, contador ou acelerômetro. */
     private fun startMotionSensors(): String {
         val manager = sensorManager ?: (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
         sensorManager = manager
@@ -337,18 +306,8 @@ class MainActivity : Activity() {
 
     private fun notifyJs(script: String) { runOnUiThread { webView?.evaluateJavascript(script, null) } }
 
-    private fun stopArCore() {
-        try { arLoop?.let { arHandler?.removeCallbacks(it) } } catch (_: Exception) { }
-        arLoop = null
-        try { arSession?.pause() } catch (_: Exception) { }
-        try { arSession?.close() } catch (_: Exception) { }
-        arSession = null
-        try { arThread?.quitSafely() } catch (_: Exception) { }
-        arThread = null
-        arHandler = null
-    }
+    private fun stopArCore(){ visual?.running=false;visual=null }
 
-    /** GPS e localização por rede (Wi-Fi e antenas) juntos: o que estiver disponível alimenta o mapa. */
     private fun startGps(): String {
         val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -449,6 +408,7 @@ class MainActivity : Activity() {
                             android.net.wifi.ScanResult.CHANNEL_WIDTH_80MHZ -> 80
                             android.net.wifi.ScanResult.CHANNEL_WIDTH_160MHZ -> 160
                             android.net.wifi.ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 8080
+                            5 -> 320
                             else -> 0
                         })
                         .put("centerFreq0", r.centerFreq0)
@@ -470,7 +430,9 @@ class MainActivity : Activity() {
             if (!wifi.isWifiEnabled || info.supplicantState != android.net.wifi.SupplicantState.COMPLETED || info.rssi <= -127 || info.rssi >= 0) return "null"
             val nome = info.ssid.trim('"').takeUnless { it == "<unknown ssid>" } ?: "Rede Wi-Fi"
             return JSONObject().put("rssi", info.rssi).put("ssid", nome)
-                .put("bssid", info.bssid ?: "").put("freq", info.frequency).put("speed", info.linkSpeed).toString()
+                .put("bssid", info.bssid ?: "").put("standard",if(Build.VERSION.SDK_INT>=30)info.wifiStandard else 0)
+                .put("security",if(Build.VERSION.SDK_INT>=31)info.currentSecurityType else -1)
+                .put("freq", info.frequency).put("speed", info.linkSpeed).toString()
             } catch (_: Exception) { return "null" }
         }
     }

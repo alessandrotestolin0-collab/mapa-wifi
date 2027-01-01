@@ -7,7 +7,9 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <application android:label="SIM Mapa Wi-Fi" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.NoActionBar">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <application android:allowBackup="false" android:label="SIM Mapa Wi-Fi" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize"
@@ -18,5 +20,8 @@
             </intent-filter>
         </activity>
             <meta-data android:name="com.google.ar.core" android:value="optional" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="br.mapawifi.laudos" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/laudos"/>
+        </provider>
     </application>
 </manifest>
