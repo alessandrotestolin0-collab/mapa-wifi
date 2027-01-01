@@ -207,13 +207,13 @@ const faixa=v=>F.find(f=>v>=f[0]),pct=v=>Math.max(0,Math.min(100,Math.round((v+9
 let pts=[],comodos=[],rot=null,feitos=[],foto=null,modo='trajeto',novoRet=null,apagar=0,hist=[],mundo={w:1000,h:1200};
 const ler=()=>{try{const l=JSON.parse(window.AndroidWifi.read());return l&&Number.isInteger(l.rssi)&&l.rssi<0&&l.rssi>-127?l:null}catch(e){return null}};
 const banda=f=>f>=2412&&f<=2484?'2,4 GHz':f>=5000&&f<5900?'5 GHz':f>=5925&&f<=7125?'6 GHz':'--';
-let leitura=null,instantes=[],segmento=0,ultimaRede='',ultimoSinal=0;
+let percurso=0,leitura=null,instantes=[],segmento=0,ultimaRede='',ultimoSinal=0;
 function redeId(l){return l?[l.ssid,l.bssid,l.freq].join('|'):''}
 const msg=t=>$('msg').textContent=t,media=a=>Math.round(a.reduce((s,v)=>s+v,0)/a.length);
 function tela(cv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1,g=cv.getContext('2d');cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);return{g,W,H}}
 function grafico(){const{g,W,H}=tela($('hist'));if(!W)return;g.lineWidth=3;g.lineCap='round';
  hist.forEach((v,i)=>{if(v===null)return;const x=W-(Date.now()-instantes[i])*W/60000-2;g.fillStyle=faixa(v)[1];const h=Math.max(4,pct(v)/100*H);g.fillRect(x+1,H-h,Math.max(1,W/Math.max(172,hist.length)-.5),h)})}
-function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi); leitura=l;const agora=Date.now(),id=redeId(l);if(id!==ultimaRede){segmento++;ultimaRede=id;hist=[];instantes=[]}if(l)ultimoSinal=agora;radioAtual(l);
+function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi); leitura=l;const agora=Date.now(),id=redeId(l);if(id&&id!==ultimaRede){segmento++;ultimaRede=id;hist=[];instantes=[]}if(l)ultimoSinal=agora;radioAtual(l);
  $('rede').textContent=l?l.ssid:'Sem Wi-Fi';$('det').textContent=l?'Wi-Fi conectado · RSSI informado pelo Android':'Conecte o celular a uma rede';
  $('pc').textContent=l?pct(l.rssi)+'%':'--';$('v').textContent=l?l.rssi+' dBm':'';
  $('arco').setAttribute('stroke-dasharray',(l?pct(l.rssi):0)+' 200');$('arco').style.stroke=f?f[1]:'transparent';
@@ -297,8 +297,8 @@ function draw(destino){const pts=filtrados();const exportar=!!destino?.getContex
   const segmentos=[];
   for(let i=1;i<gpsPath.length;i++){
    const a=gpsPath[i-1],b=gpsPath[i];
-   if($('filtro').value&&banda(b.freq)!==$('filtro').value)continue;
-   if(a.segmento!==b.segmento||Math.hypot(a.x-b.x,a.y-b.y)>GPS_MAP_SCALE*3)continue;
+   if($('filtro').value&&[a,b].some(p=>banda(p.freq)!==$('filtro').value))continue;
+   if(!trechoContinuo(a,b))continue;
    segmentos.push({a,b,tinta:b.v==null||a.v==null?'#94a3b8':'rgb('+cor(b.v)+')'});
   }
   g.save();g.lineCap='round';g.lineJoin='round';
@@ -308,8 +308,8 @@ function draw(destino){const pts=filtrados();const exportar=!!destino?.getContex
    if(fimLinha!==a)g.moveTo(X(a.x),Y(a.y));
    g.lineTo(X(b.x),Y(b.y));fimLinha=b;
   }
-  g.lineWidth=14;g.strokeStyle='rgba(0,0,0,.32)';g.stroke();
-  g.lineWidth=12;
+  g.lineWidth=18;g.strokeStyle='rgba(0,0,0,.32)';g.stroke();
+  g.lineWidth=16;
   for(const {a,b,tinta} of segmentos){
    g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.strokeStyle=tinta;g.stroke()
   }
@@ -648,10 +648,17 @@ const fusao={org:null,calib:{ult:null,g:0,n:0},parado:0,dist:0,ajuste:false};
 const passoM=()=>{const v=Number($('passoCm').value);return Math.max(.4,Math.min(1.1,(Number.isFinite(v)&&v>0?v:70)/100))};
 const distM=(a,b)=>{const R=6371000,q=Math.PI/180,dp=(b.lat-a.lat)*q,dl=(b.lon-a.lon)*q,x=Math.sin(dp/2)**2+Math.cos(a.lat*q)*Math.cos(b.lat*q)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const limitar=(x,y)=>({x,y});
+function trechoContinuo(a,b){
+ if(b.source==='inicio'||Math.hypot(a.x-b.x,a.y-b.y)>GPS_MAP_SCALE*3)return false;
+ if(a.percurso!=null||b.percurso!=null)return a.percurso===b.percurso;
+ // Mapas anteriores: só recupere trechos curtos e consecutivos da mesma caminhada.
+ return a.segmento===b.segmento||(b.seq===a.seq+1&&b.t>=a.t&&b.t-a.t<=2000&&a.source==='sensor'&&b.source==='sensor')
+}
 function registrarAmostra(origem,x,y){
+ if(atual===null||Date.now()-ultimoSinal>700)atualizar();
  fusao.dist+=Math.hypot(x-visualPos.x,y-visualPos.y)/GPS_MAP_SCALE;
  visualPos={x,y};const v=Date.now()-ultimoSinal<1500?atual:null;
- const amostra={x,y,bssid:mac(leitura?.bssid),ssid:leitura?.ssid,latencia:pingValido()?ultimoPing:null,v:v??undefined,source:origem,segmento,seq:gpsPath.length,freq:leitura?.freq,t:Date.now()};gpsPath.push(amostra);if(v!==null)pts.push(amostra);
+ const amostra={x,y,percurso,bssid:mac(leitura?.bssid),ssid:leitura?.ssid,latencia:pingValido()?ultimoPing:null,v:v??undefined,source:origem,segmento,seq:gpsPath.length,freq:leitura?.freq,t:Date.now()};gpsPath.push(amostra);if(v!==null)pts.push(amostra);
 
 
  visualSamples++;
@@ -867,7 +874,7 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,c
 window.onGpsStatus=s=>{$('gpsInfo').textContent=s};
 $('gpsStart').onclick=()=>{
  if(gpsActive)return;
- escolher('trajeto');gpsActive=true;segmento++;sensorStepCount=0;fusao.dist=0;
+ escolher('trajeto');gpsActive=true;segmento++;percurso=segmento;sensorStepCount=0;fusao.dist=0;
  $('filtro').value='';if(!gpsPath.length)visualPos={x:mundo.w/2,y:mundo.h/2};
  $('gpsStart').hidden=true;$('gpsStop').hidden=false;
  atualizar();
@@ -953,7 +960,7 @@ $('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.op
 /* Ao sair do app e voltar, religa sensores, GPS e câmera sem perder o mapa. */
 window.onAppPause=()=>{camPausa=true;limparVisual();pararCamera();guardar()};
 window.onAppResume=()=>{
- if(gpsActive){segmento++;iniciarFontes()}
+ if(gpsActive){segmento++;percurso=segmento;iniciarFontes()}
 
  camPausa=false;sincronizarCamera();window.retomarVisual();
 };

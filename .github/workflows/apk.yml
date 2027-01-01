@@ -17,11 +17,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: MapaWifi-apk, path: app/build/outputs/apk/debug/app-debug.apk }
       - name: Publicar o APK para download direto
-        if: github.ref == 'refs/heads/campo-v80'
+        if: github.ref == 'refs/heads/campo-v81'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk MapaWifi.apk
-          gh release create v80.0-teste MapaWifi.apk --target "$GITHUB_SHA" --prerelease --title "Mapa Wi-Fi 80.0 (teste)" --notes "Diagnóstico, canais de 6 GHz, assistência visual opcional, histórico e relatórios. Teste de velocidade pelo Minha Conexão. Versão para validação em campo."
-          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v80.0-teste/MapaWifi.apk" -o publico.apk
+          gh release create v81.0-teste MapaWifi.apk --target "$GITHUB_SHA" --prerelease --title "Mapa Wi-Fi 81.0 (teste)" --notes "Traço de 16 px, continuidade durante trocas de rede e nova tentativa de leitura do sinal."
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v81.0-teste/MapaWifi.apk" -o publico.apk
           cmp MapaWifi.apk publico.apk
