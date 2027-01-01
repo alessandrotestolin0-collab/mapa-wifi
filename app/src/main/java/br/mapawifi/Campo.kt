@@ -123,13 +123,17 @@ class Campo(private val app: Activity, private val send: (String)->Unit) {
                 for(i in 0 until minOf(lines.length(),11))label(lines.optString(i),580+19*i,11f,i==0)
                 label("Percurso estimado. O percentual considera os pontos medidos, não a área total do imóvel.",806,10f)
                 doc.finishPage(page)
-                val photo=v.optString("photo")
-                if(photo.isNotEmpty()){
-                    val extra=doc.startPage(PdfDocument.PageInfo.Builder(595,842,2).create())
+                val photos=v.optJSONArray("photos") ?: JSONArray().apply {
+                    v.optString("photo").takeIf{it.isNotBlank()}?.let{put(it)}
+                }
+                val total=minOf(3,photos.length())
+                for(i in 0 until total){
+                    val photo=photos.getString(i)
+                    val extra=doc.startPage(PdfDocument.PageInfo.Builder(595,842,i+2).create())
                     val bytesPhoto=Base64.decode(photo.substringAfter(","),Base64.DEFAULT)
                     val img=BitmapFactory.decodeByteArray(bytesPhoto,0,bytesPhoto.size) ?: error("photo")
                     paint.textSize=18f;paint.isFakeBoldText=true
-                    extra.canvas.drawText("SIM Digital   |   Foto da instalação",36f,58f,paint)
+                    extra.canvas.drawText("SIM Digital   |   Foto da instalação  ${i+1}/$total",36f,58f,paint)
                     val k=minOf(520f/img.width,700f/img.height)
                     extra.canvas.drawBitmap(img,null,RectF(36f,86f,36f+img.width*k,86f+img.height*k),null)
                     img.recycle();doc.finishPage(extra)

@@ -37,9 +37,17 @@ function verify(){
  }
  el('cliente').value='Cliente de teste';el('os').value='123'
  registrarAmostra('inicio',500,600);registrarAmostra('sensor',510,605);
+ const jpg=capturar()
+ if(!el('registroFoto').multiple||fotosDe({photo:jpg}).length!==1)issues.push('foto antiga')
+ fotosVisita=[jpg,jpg,jpg];exibirFotos()
+ if(!el('registroFoto').disabled||el('previas').children.length!==3)issues.push('limite')
+ el('previas').querySelectorAll('button')[1].click()
+ if(el('registroFoto').disabled||fotosVisita.length!==2)issues.push('remover')
+ fotosVisita.push(jpg);exibirFotos()
  el('salvarVisita').click()
+ if(fotosVisita.length||el('registroFoto').disabled)issues.push('limpar')
  if(!window.records?.[0]?.map.startsWith('data:image/jpeg')||!el('historico').querySelector('button'))issues.push('visita')
- else{el('historico').querySelector('button').click();if(!el('historico').querySelector('img'))issues.push('prévia')}
+ else{el('historico').querySelector('button').click();if(el('historico').querySelectorAll('img').length!==4)issues.push('prévia')}
  document.body.textContent=issues.length?'PROBLEMA'+JSON.stringify(issues):'VERIFICADO'
 }
 verify()

@@ -143,6 +143,10 @@ nav .icon{width:22px;height:22px}
 #vivo{max-width:calc(100% - 154px);font-size:13px}
 @media(max-width:359px){#vivo{padding:7px 8px;font-size:12px;left:7px}#camSwitch{right:7px}}
 .dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.dados div,.visita{overflow-wrap:anywhere;border-top:1px solid #39323a;padding:10px 0}.dados b{display:block}.amplo,.dados input,.dados select{width:100%;min-width:0;margin-top:6px}#tres input,#tres select{background:#0c0b0d;border:1px solid #51434b;color:#eef2f8;border-radius:9px;padding:10px;min-height:44px}#tres label{display:block;font-size:13px;color:#c3cee0}.visita img{max-width:100%;border-radius:9px}.visita p,#trocas,#resultado{white-space:pre-line;overflow-wrap:anywhere}#visualAR{width:22px;height:22px;accent-color:#ff6a00}nav button{font-size:clamp(10px,2.85vw,12px)}#historico button{font-size:13px;padding:10px 4px}.sugestao{color:#ff9a45;line-height:1.5;margin-top:10px}.dados label{min-width:0}
+#previas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#previas img{width:100%;height:96px;object-fit:cover;border-radius:9px}
+#previas button{width:100%;font-size:12px;padding:6px 2px}
+#previas:empty{display:none}
 </style></head><body>
 <div id="guia" role="dialog" aria-modal="true" aria-labelledby="bemvindo"><div class="intro"><div class="identidade"><img src="logo.png" alt="" width="64" height="64"><div><div class="marca"><b>SIM</b> <i>Digital</i></div><div class="mut">Mapa Wi-Fi</div></div></div><div class="selo">Guia de campo</div><h1 id="bemvindo">Como medir a cobertura Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte-se à rede do local</strong><div class="mut">Confira o nome da rede e a intensidade do sinal em dBm.</div></div></div>
@@ -193,8 +197,8 @@ nav .icon{width:22px;height:22px}
 <div class="dados"><label>Cliente<input id="cliente" maxlength="48" autocomplete="off"></label><label>Número da OS<input id="os" maxlength="48" autocomplete="off"></label><label>Técnico<input id="tecnico" maxlength="48" autocomplete="off"></label><label>Plano contratado<input id="plano" maxlength="48" autocomplete="off"></label><label>Equipamento<input id="equip" maxlength="48" autocomplete="off"></label>
 <label>Etapa<select id="etapa"><option>Antes</option><option>Depois</option><option>Vistoria</option></select></label></div>
 <label>Comparar com<select id="baseVisita" class="amplo"><option value="">Sem comparação</option></select></label><p id="comparar"></p>
-<label>Foto da instalação (opcional)<input id="registroFoto" class="amplo" type="file" accept="image/*"></label><div id="fotoAviso" class="mut"></div>
-<p class="mut">Use um mapa por visita. Salve antes de limpar. O relatório inclui o mapa, a rede e a foto escolhida. Os dados ficam neste aparelho até a exclusão.</p>
+<label>Fotos da instalação (até 3, opcionais)<input id="registroFoto" class="amplo" type="file" accept="image/*" multiple></label><div id="previas"></div><div id="fotoAviso" class="mut" role="status">Selecione as fotos juntas ou adicione uma por vez.</div>
+<p class="mut">Use um mapa por visita. Salve antes de limpar. O relatório inclui o mapa, a rede e as fotos escolhidas. Os dados ficam neste aparelho até a exclusão.</p>
 <button id="salvarVisita" class="pri amplo">Salvar visita</button><p id="retornoVisita" role="status"></p></div>
 <div class="card"><h2>Histórico e PDF</h2><input id="pesquisa" class="amplo" placeholder="Buscar cliente ou OS" aria-label="Buscar cliente ou OS"><div id="historico"></div></div></section>
 </main>
@@ -1064,7 +1068,8 @@ function resumoPontos(ps){
  const avg=media(ps.map(p=>p.v)),good=Math.round(ps.filter(p=>p.v>=-64).length*100/ps.length);
  return {avg,good,count:ps.length,metrics:ps.length+' pontos · média '+avg+' dBm · '+good+'% bons ou excelentes'}
 }
-let visitas=[],fotoVisita='';
+let visitas=[],fotosVisita=[];
+function fotosDe(v){return (Array.isArray(v.photos)?v.photos:[v.photo]).filter(Boolean).slice(0,3)}
 function dataVisita(id){return new Date(Number(id)).toLocaleString('pt-BR')}
 function tituloVisita(v){return v.client+' · OS '+v.order+' · '+v.stage+' · '+dataVisita(v.id)}
 function compararVisita(){
@@ -1088,7 +1093,7 @@ function listar(){
    if(!det.hidden){det.hidden=true;return}
    const item=JSON.parse(Campo.visit(v.id));if(!item)return;
    det.innerHTML='<p>'+seguro(item.lines.join('\n'))+'</p>';
-   for(const src of [item.map,item.photo].filter(Boolean)){const im=document.createElement('img');im.src=src;det.append(im)}
+   for(const src of [item.map,...fotosDe(item)].filter(Boolean)){const im=document.createElement('img');im.src=src;det.append(im)}
    det.hidden=false
   };
   pdf.onclick=()=>Campo.sharePdf(v.id);
@@ -1112,17 +1117,42 @@ function painelVisitas(){
 $('baseVisita').onchange=compararVisita;
 $('cliente').oninput=compararVisita;
 $('pesquisa').oninput=listar;
-$('registroFoto').onchange=e=>{
- fotoVisita='';const file=e.target.files[0];if(!file)return;
+function exibirFotos(aviso=''){
+ const painel=$('previas');painel.innerHTML='';
+ fotosVisita.forEach((src,i)=>{
+  const box=document.createElement('div'),img=document.createElement('img'),btn=document.createElement('button');
+  img.src=src;img.alt='Foto '+(i+1);btn.textContent='Remover '+(i+1);
+  btn.onclick=()=>{fotosVisita.splice(i,1);exibirFotos()};
+  box.append(img,btn);painel.append(box)
+ });
+ $('registroFoto').disabled=fotosVisita.length>=3;
+ $('fotoAviso').textContent=fotosVisita.length+' de 3 fotos. '+aviso
+}
+async function prepararFoto(file){
  const im=new Image(),url=URL.createObjectURL(file);
- $('salvarVisita').disabled=true;
- im.onload=()=>{
+ try{
+  await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=reject;im.src=url});
   const scale=Math.min(1,1200/Math.max(im.width,im.height)),cv=document.createElement('canvas');
-  cv.width=im.width*scale;cv.height=im.height*scale;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-  fotoVisita=cv.toDataURL('image/jpeg',.78);URL.revokeObjectURL(url);
-  $('fotoAviso').textContent='Foto incluída.';$('salvarVisita').disabled=false
- };
- im.onerror=()=>{URL.revokeObjectURL(url);$('fotoAviso').textContent='Imagem inválida.';$('salvarVisita').disabled=false};im.src=url
+  cv.width=Math.max(1,Math.round(im.width*scale));cv.height=Math.max(1,Math.round(im.height*scale));
+  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  const src=cv.toDataURL('image/jpeg',.78);
+  if(!src.startsWith('data:image/jpeg'))throw Error();
+  return src
+ }finally{URL.revokeObjectURL(url)}
+}
+$('registroFoto').onchange=async e=>{
+ const files=Array.from(e.target.files||[]);e.target.value='';
+ if(!files.length)return;
+ e.target.disabled=true;$('salvarVisita').disabled=true;
+ $('previas').querySelectorAll('button').forEach(b=>b.disabled=true);
+ $('fotoAviso').textContent='Preparando fotos…';
+ let falhas=0,excesso=false;
+ for(const file of files){
+  if(fotosVisita.length>=3){excesso=true;break}
+  try{fotosVisita.push(await prepararFoto(file))}catch(e){falhas++}
+ }
+ exibirFotos((falhas?'Não foi possível abrir '+falhas+' foto(s). ':'')+(excesso?'Limite atingido. As demais fotos não foram incluídas.':''));
+ $('salvarVisita').disabled=false
 };
 function capturar(){
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=840;
@@ -1139,9 +1169,9 @@ $('salvarVisita').onclick=()=>{
    'Roteador: '+linhaPing(ping?.router),'Internet: '+linhaPing(ping?.internet),
    'Trocas observadas no percurso: '+ev.length,...ev.slice(0,2).map(rotuloTroca),
    compararVisita()||'Sem comparação anterior.',...['2,4 GHz','5 GHz','6 GHz'].map(b=>{const parte=resumoPontos(ps.filter(p=>banda(p.freq)===b));return b+' · '+(parte?.metrics||'sem dados')})];
-  const item={...s,id,client,order,stage:$('etapa').value,tech:$('tecnico').value,device:$('equip').value,plan:$('plano').value,date:dataVisita(id),ssid:[...new Set(ps.map(p=>p.ssid).filter(Boolean))].join(', ')||'Indisponível',band,lines,map:capturar(),photo:fotoVisita,points:ps};
+  const item={...s,id,client,order,stage:$('etapa').value,tech:$('tecnico').value,device:$('equip').value,plan:$('plano').value,date:dataVisita(id),ssid:[...new Set(ps.map(p=>p.ssid).filter(Boolean))].join(', ')||'Indisponível',band,lines,map:capturar(),photos:fotosVisita.slice(),points:ps};
   if(!Campo.saveVisit(JSON.stringify(item)))throw Error();
-  $('registroFoto').value='';fotoVisita='';$('fotoAviso').textContent='';
+  $('registroFoto').value='';fotosVisita=[];exibirFotos();
   aviso.textContent='Visita salva. Use Enviar PDF no histórico abaixo.';painelVisitas()
  }catch(e){aviso.textContent='Não foi possível salvar. Verifique a foto e o espaço no aparelho.'}
 };

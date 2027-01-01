@@ -97,7 +97,7 @@ class MainActivity : Activity() {
                                            params: FileChooserParams): Boolean {
                 retorno?.onReceiveValue(null)
                 retorno = callback
-                escolherFoto()
+                escolherFoto(params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
                 return true
             }
         }
@@ -333,9 +333,10 @@ class MainActivity : Activity() {
     private fun stopGps() { try { if (tracking) locationManager?.removeUpdates(gpsListener) } catch (_: Exception) {}; tracking = false }
 
     /** Oferece a câmera do próprio Android (para fotografar a planta) e a galeria. */
-    private fun escolherFoto() {
+    private fun escolherFoto(multipla:Boolean) {
         val galeria = Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
-        val escolha = Intent.createChooser(galeria, "Foto do local")
+        galeria.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multipla)
+        val escolha = Intent.createChooser(galeria, if(multipla) "Fotos da instalação" else "Foto do local")
         daCamera = null
         if (Build.VERSION.SDK_INT >= 29) {
             val dados = ContentValues().apply {
@@ -354,9 +355,16 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != 2) return
-        val uri = if (resultCode != RESULT_OK) null else data?.data ?: daCamera
-        if (uri != daCamera) daCamera?.let { contentResolver.delete(it, null, null) }
-        retorno?.onReceiveValue(uri?.let { arrayOf(it) })
+        val selecionadas=mutableListOf<Uri>()
+        if(resultCode==RESULT_OK){
+            data?.clipData?.let { clip ->
+                for(i in 0 until minOf(clip.itemCount,4))clip.getItemAt(i).uri?.let{selecionadas.add(it)}
+            }
+            if(selecionadas.isEmpty())(data?.data ?: daCamera)?.let{selecionadas.add(it)}
+        }
+        daCamera?.let{ if(it !in selecionadas)runCatching{contentResolver.delete(it,null,null)} }
+        daCamera=null
+        retorno?.onReceiveValue(if(selecionadas.isEmpty())null else selecionadas.distinct().toTypedArray())
         retorno = null
     }
 
