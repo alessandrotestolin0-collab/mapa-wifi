@@ -142,6 +142,7 @@ nav .icon{width:22px;height:22px}
 #camSwitch[aria-checked=true] i:after{transform:translateX(14px)}
 #vivo{max-width:calc(100% - 154px);font-size:13px}
 @media(max-width:359px){#vivo{padding:7px 8px;font-size:12px;left:7px}#camSwitch{right:7px}}
+.dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.dados div,.visita{overflow-wrap:anywhere;border-top:1px solid #39323a;padding:10px 0}.dados b{display:block}.amplo,.dados input,.dados select{width:100%;min-width:0;margin-top:6px}#tres input,#tres select{background:#0c0b0d;border:1px solid #51434b;color:#eef2f8;border-radius:9px;padding:10px;min-height:44px}#tres label{display:block;font-size:13px;color:#c3cee0}.visita img{max-width:100%;border-radius:9px}.visita p,#trocas,#resultado{white-space:pre-line;overflow-wrap:anywhere}#visualAR{width:22px;height:22px;accent-color:#ff6a00}nav button{font-size:clamp(10px,2.85vw,12px)}#historico button{font-size:13px;padding:10px 4px}.sugestao{color:#ff9a45;line-height:1.5;margin-top:10px}.dados label{min-width:0}
 </style></head><body>
 <div id="guia" role="dialog" aria-modal="true" aria-labelledby="bemvindo"><div class="intro"><div class="identidade"><img src="logo.png" alt="" width="64" height="64"><div><div class="marca"><b>SIM</b> <i>Digital</i></div><div class="mut">Mapa Wi-Fi</div></div></div><div class="selo">Guia de campo</div><h1 id="bemvindo">Como medir a cobertura Wi-Fi</h1>
 <div class="p"><b>1</b><div><strong>Conecte-se à rede do local</strong><div class="mut">Confira o nome da rede e a intensidade do sinal em dBm.</div></div></div>
@@ -155,6 +156,8 @@ nav .icon{width:22px;height:22px}
 
 <div class="card" id="medidor"><div class="selo">Sinal da rede</div><svg viewBox="0 0 220 130"><path d="M20 115A90 90 0 0 1 200 115" fill="none" stroke="#22304b" stroke-width="18" stroke-linecap="round"/><path id="arco" d="M20 115A90 90 0 0 1 200 115" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><text id="pc" x="110" y="96" text-anchor="middle" fill="#eef2f8" font-size="44" font-weight="800">--</text><text id="v" x="110" y="120" text-anchor="middle" fill="#8fa0bc" font-size="14"></text></svg><div id="q"></div><p id="expl"></p></div>
 <div class="tres"><div><b id="banda">--</b><span class="mut">Frequência</span></div><div><b id="vel">--</b><span class="mut">Link (Mbps)</span></div><div><b id="media">--</b><span class="mut">Média · 1 min</span></div></div><div class="card" id="speedtest"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18a10 10 0 1118 0M12 14l5-6M12 14h.01"/></svg>Teste de velocidade</h2><p class="mut">Meça download, upload e ping com o Minha Conexão.</p><button id="startSpeedTest" class="pri">Iniciar teste</button></div>
+<div class="card"><div class="selo">Diagnóstico</div><h2 class="titulo">Qualidade da conexão</h2><div id="radio" class="dados"></div><p id="parecer" class="mut"></p>
+<button id="ping" class="pri amplo">Medir latência e perda</button><p class="mut">6 pings ao roteador e a 1.1.1.1 pela rede Wi-Fi. Jitter é a variação média entre respostas consecutivas.</p><label><input type="checkbox" id="continuo"> Repetir a cada 20 s durante o trajeto</label><div id="resultado" role="status"></div></div>
 <div class="card"><h2>Histórico do sinal · 60 s (dBm)</h2><canvas id="hist"></canvas></div>
 <div class="card"><h2>Classificação do sinal</h2><div class="esc" id="esc"></div></div>
 </section>
@@ -163,25 +166,39 @@ nav .icon{width:22px;height:22px}
 <div class="pe"><div id="escala"><b>dBm</b><span>≤-90</span><span>-80</span><span>-71</span><span>-64</span><span>-57</span><span>≥-50</span></div>
 <div id="modos" class="selo">Trajeto automático</div>
 <div class="b"><button id="gpsStart" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg>Iniciar mapa</button><button id="gpsStop" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg>Parar trajeto</button></div><p id="msg" role="status">Inicie o mapa e caminhe devagar pelo ambiente.</p><div class="mut" id="gpsInfo">Sensores de movimento com GPS de reserva. Use o interruptor Câmera para exibir o ambiente ao fundo.</div>
-<div class="painel"><h2>Ajustes de medição</h2><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo em linha reta (cm)</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" style="align-items:center"><label for="passos10" style="flex:1">Calibrar em 10 m<br><small>Informe quantos passos deu em linha reta.</small></label><input id="passos10" type="number" inputmode="numeric" min="10" max="25" placeholder="Ex. 14" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b;font-size:16px"></div><div class="mut" id="calibrado" role="status">Nas curvas, o app estima passos mais curtos.</div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
+<div class="painel"><h2>Ajustes de medição</h2><label>Assistência visual ARCore<input type="checkbox" id="visualAR"></label><div class="mut" id="estadoAR">Opcional. Usa a câmera para estimar a distância dos passos em aparelhos compatíveis. Substitui a imagem de fundo enquanto ativo.</div><div class="b" style="align-items:center"><label for="opacidade" class="mut" style="flex:1">Opacidade do mapa</label><input id="opacidade" type="range" min="30" max="100" value="80" style="flex:1"><strong id="opacidadevalor" style="width:44px;text-align:right">80%</strong></div><div class="b" style="align-items:center"><label for="passoCm" class="mut" style="flex:1">Passo em linha reta (cm)</label><input id="passoCm" type="number" min="40" max="110" step="1" value="70" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b"></div><div class="b" style="align-items:center"><label for="passos10" style="flex:1">Calibrar em 10 m<br><small>Informe quantos passos deu em linha reta.</small></label><input id="passos10" type="number" inputmode="numeric" min="10" max="25" placeholder="Ex. 14" style="width:90px;padding:10px;border-radius:10px;background:#0c0b0d;color:#fff;border:1px solid #51434b;font-size:16px"></div><div class="mut" id="calibrado" role="status">Nas curvas, o app estima passos mais curtos.</div><div class="b" hidden><button id="fim" class="pri" hidden disabled>Trajeto manual desativado</button></div><label>Banda do mapa e resumo <select id="filtro"><option value="">Todas as bandas</option><option>2,4 GHz</option><option>5 GHz</option><option>6 GHz</option></select></label></div><div class="b"><button id="foto">Foto do local</button><button id="undo">Desfazer</button><button id="novo">Limpar mapa</button></div><div class="mut" id="saved"></div>
 <input type="file" id="arq" accept="image/*" hidden></div>
 <div id="folha" hidden><h2>Nome do cômodo</h2><input id="nome" maxlength="20" autocomplete="off"><div id="sug"></div><p class="mut" id="dicaf">Depois de salvar, inicie o Trajeto automático. Não é necessário desenhar o percurso com o dedo.</p><div class="b"><button id="so">Só salvar</button><button class="pri" id="medirc">Salvar e medir</button></div></div>
 </section>
 <section class="tela" id="tcanal24" hidden>
 <div class="card"><div class="selo">Espectro Wi-Fi</div><h2 class="titulo">Canais de 2,4 GHz</h2><p class="mut">A busca começa ao abrir esta aba. Confira a idade das leituras na lista de redes.</p><div class="b" style="margin-top:10px"><button id="scan24" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 10.4 9M20 2v6h-6"/></svg>Atualizar redes</button></div><p id="scanstatus24" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
-<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart24"></div></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart24"></div><div class="sugestao" id="sugestao24"></div></div>
 <div class="card"><h2>Redes encontradas em 2,4 GHz</h2><div id="list24" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Orientação</h2><p class="mut">Em 2,4 GHz, os canais 1, 6 e 11 são os conjuntos não sobrepostos mais usados em redes de 20 MHz. A melhor escolha depende das redes próximas e da largura configurada.</p></div>
 </section>
 <section class="tela" id="tcanal5" hidden>
 <div class="card"><div class="selo">Espectro Wi-Fi</div><h2 class="titulo">Canais de 5 GHz</h2><p class="mut">A busca começa ao abrir esta aba. Confira a idade das leituras na lista de redes.</p><div class="b" style="margin-top:10px"><button id="scan5" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 10.4 9M20 2v6h-6"/></svg>Atualizar redes</button></div><p id="scanstatus5" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
-<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart5"></div></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart5"></div><div class="sugestao" id="sugestao5"></div></div>
 <div class="card"><h2>Redes encontradas em 5 GHz</h2><div id="list5" class="mut">Nenhuma leitura realizada.</div></div>
 <div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
 </section>
-<section class="tela" id="tres" hidden><div><div class="selo">Resumo</div><h2 class="titulo">Cobertura Wi-Fi</h2></div><div id="resumo" style="display:contents"></div></section>
+<section class="tela" id="tcanal6" hidden>
+<div class="card"><div class="selo">Espectro Wi-Fi</div><h2 class="titulo">Canais de 6 GHz</h2><p class="mut">Exige celular e rede compatíveis com 6 GHz. Confira a idade das leituras na lista de redes.</p><div class="b" style="margin-top:10px"><button id="scan6" class="pri"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 10.4 9M20 2v6h-6"/></svg>Atualizar redes</button></div><p id="scanstatus6" class="mut">Toque em Buscar para iniciar a leitura.</p></div>
+<div class="card"><h2>Ocupação por canal</h2><p class="mut">Compare a intensidade do sinal e a sobreposição das redes por canal.</p><div id="chart6"></div><div class="sugestao" id="sugestao6"></div></div>
+<div class="card"><h2>Redes encontradas em 6 GHz</h2><div id="list6" class="mut">Nenhuma leitura realizada.</div></div>
+<div class="card"><h2>Observação</h2><p class="mut">A leitura mostra redes anunciadas e recebidas pelo celular. Não mede diretamente o tráfego, ruído não Wi-Fi nem a utilização real do canal.</p></div>
+</section>
+<section class="tela" id="tres" hidden><div><div class="selo">Resumo</div><h2 class="titulo">Cobertura Wi-Fi</h2></div><div id="resumo" style="display:contents"></div><div class="card"><h2>Trocas de conexão</h2><p class="mut">Mudanças de BSSID observadas na mesma rede durante o percurso. As marcas numeradas indicam a primeira posição após a troca.</p><div id="trocas"></div></div>
+<div class="card"><div class="selo">Ordem de serviço</div><h2 class="titulo">Relatório da visita</h2>
+<div class="dados"><label>Cliente<input id="cliente" maxlength="48" autocomplete="off"></label><label>Número da OS<input id="os" maxlength="48" autocomplete="off"></label><label>Técnico<input id="tecnico" maxlength="48" autocomplete="off"></label><label>Plano contratado<input id="plano" maxlength="48" autocomplete="off"></label><label>Equipamento<input id="equip" maxlength="48" autocomplete="off"></label>
+<label>Etapa<select id="etapa"><option>Antes</option><option>Depois</option><option>Vistoria</option></select></label></div>
+<label>Comparar com<select id="baseVisita" class="amplo"><option value="">Sem comparação</option></select></label><p id="comparar"></p>
+<label>Foto da instalação (opcional)<input id="registroFoto" class="amplo" type="file" accept="image/*"></label><div id="fotoAviso" class="mut"></div>
+<p class="mut">Use um mapa por visita. Salve antes de limpar. O relatório inclui o mapa, a rede e a foto escolhida. Os dados ficam neste aparelho até a exclusão.</p>
+<button id="salvarVisita" class="pri amplo">Salvar visita</button><p id="retornoVisita" role="status"></p></div>
+<div class="card"><h2>Histórico e PDF</h2><input id="pesquisa" class="amplo" placeholder="Buscar cliente ou OS" aria-label="Buscar cliente ou OS"><div id="historico"></div></div></section>
 </main>
-<nav aria-label="Navegação principal"><button data-t="tsinal" aria-selected="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8Q12 -1 22 8M5 12Q12 5 19 12M8.5 15.5Q12 12 15.5 15.5M12 19h.01"/></svg>Sinal</button><button data-t="tmapa" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>Mapa</button><button data-t="tcanal24" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V12h4v8zM10 20V5h4v15zM17 20V9h4v11z"/></svg>2,4 GHz</button><button data-t="tcanal5" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-6h4v6zM10 20V9h4v11zM17 20V3h4v17z"/></svg>5 GHz</button><button data-t="tres" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg>Resumo</button></nav>
+<nav aria-label="Navegação principal"><button data-t="tsinal" aria-selected="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8Q12 -1 22 8M5 12Q12 5 19 12M8.5 15.5Q12 12 15.5 15.5M12 19h.01"/></svg>Sinal</button><button data-t="tmapa" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>Mapa</button><button data-t="tcanal24" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V12h4v8zM10 20V5h4v15zM17 20V9h4v11z"/></svg>2,4 GHz</button><button data-t="tcanal5" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-6h4v6zM10 20V9h4v11zM17 20V3h4v17z"/></svg>5 GHz</button><button data-t="tcanal6" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-6h4v6zM10 20V9h4v11zM17 20V3h4v17z"/></svg>6 GHz</button><button data-t="tres" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg>Resumo</button></nav>
 <script>
 const $=id=>document.getElementById(id);
 $('startSpeedTest').onclick=()=>{try{AndroidWifi.openSpeedTest()}catch(e){msg('Não foi possível abrir o teste de velocidade.')}};
@@ -196,7 +213,7 @@ const msg=t=>$('msg').textContent=t,media=a=>Math.round(a.reduce((s,v)=>s+v,0)/a
 function tela(cv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1,g=cv.getContext('2d');cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);return{g,W,H}}
 function grafico(){const{g,W,H}=tela($('hist'));if(!W)return;g.lineWidth=3;g.lineCap='round';
  hist.forEach((v,i)=>{if(v===null)return;const x=W-(Date.now()-instantes[i])*W/60000-2;g.fillStyle=faixa(v)[1];const h=Math.max(4,pct(v)/100*H);g.fillRect(x+1,H-h,Math.max(1,W/Math.max(172,hist.length)-.5),h)})}
-function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi); leitura=l;const agora=Date.now(),id=redeId(l);if(id!==ultimaRede){segmento++;ultimaRede=id;hist=[];instantes=[]}if(l)ultimoSinal=agora;
+function atualizar(){const l=ler();atual=l?l.rssi:null;const f=l&&faixa(l.rssi); leitura=l;const agora=Date.now(),id=redeId(l);if(id!==ultimaRede){segmento++;ultimaRede=id;hist=[];instantes=[]}if(l)ultimoSinal=agora;radioAtual(l);
  $('rede').textContent=l?l.ssid:'Sem Wi-Fi';$('det').textContent=l?'Wi-Fi conectado · RSSI informado pelo Android':'Conecte o celular a uma rede';
  $('pc').textContent=l?pct(l.rssi)+'%':'--';$('v').textContent=l?l.rssi+' dBm':'';
  $('arco').setAttribute('stroke-dasharray',(l?pct(l.rssi):0)+' 200');$('arco').style.stroke=f?f[1]:'transparent';
@@ -260,7 +277,7 @@ function zonas(){const z=comodos.map(q=>({q,l:pts.filter(p=>dentro(p,q))})).filt
  return z}
 function filtrados(){const f=$('filtro').value;return f?pts.filter(p=>banda(p.freq)===f):pts}
 $('filtro').onchange=()=>draw();
-function draw(){const pts=filtrados();const{g,W,H}=tela($('c'));if(!W||!H)return;
+function draw(destino){const pts=filtrados();const exportar=!!destino?.getContext;const{g,W,H}=exportar?{g:destino.getContext('2d'),W:destino.width,H:destino.height}:tela($('c'));if(exportar){g.fillStyle='#0c0b0d';g.fillRect(0,0,W,H)}if(!W||!H)return;
  let vp=null;try{vp=visualPos}catch(e){}
  const emRota=sensorTrackingActive||gpsApoioOn||gpsActive,pv=[...gpsPath,...pts,...comodos.flatMap(q=>[q,{x:q.x+q.w,y:q.y+q.h}]),...(rot?[rot]:[]),...(emRota&&vp?[vp]:[])].filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
  let k,ox,oy;
@@ -301,6 +318,7 @@ function draw(){const pts=filtrados();const{g,W,H}=tela($('c'));if(!W||!H)return
  for(const q of novoRet?[...comodos,novoRet]:comodos){g.strokeStyle='#fff';g.lineWidth=2.5;g.strokeRect(X(q.x),Y(q.y),q.w*k,q.h*k);if(!q.n)continue;const vs=pts.filter(p=>dentro(p,q)).map(p=>p.v),cx=X(q.x+q.w/2),ty=Y(q.y)+16;texto(q.n,cx,ty,'800 14px system-ui');texto(vs.length?faixaDe(vs):'sem medição',cx,ty+17,'700 12px system-ui')}
  if(spot){bola(spot.p,11,'#fff');bola(spot.p,7,'#2f7cf6')}
  if(rot){bola(rot,13,'#fff');bola(rot,11,'#2f7cf6');texto('R',X(rot.x),Y(rot.y),'800 12px system-ui')}
+ eventos(gpsPath).forEach(({b},i)=>{if($('filtro').value&&banda(b.freq)!==$('filtro').value)return;bola(b,exportar?19:11,'#ff6a00');texto(String(i+1),X(b.x),Y(b.y),'700 '+(exportar?20:12)+'px system-ui')});
  if(emRota&&vp){const px=X(vp.x),py=Y(vp.y);g.save();g.translate(px,py);
   if(sensorTrackingActive&&!emGps)g.rotate(sensorHeading);
   g.beginPath();if(sensorTrackingActive&&!emGps){g.moveTo(0,-22);g.lineTo(13,12);g.lineTo(0,6);g.lineTo(-13,12);g.closePath()}else g.arc(0,0,11,0,7);
@@ -353,26 +371,27 @@ function resumo(){const pts=filtrados();const r=$('resumo');const esc=t=>t.repla
  <div class="card"><h2>Distribuição do sinal</h2>${F.map((f,i)=>`<div class="barra"><span>${f[2]}</span><span><i style="width:${n[i]*100/tot}%;background:${f[1]}"></i></span><span>${Math.round(n[i]*100/tot)}%</span></div>`).join('')}</div>
  <div class="tres"><div><b>${Math.max(...pts.map(p=>p.v))}</b><span class="mut">Melhor (dBm)</span></div><div><b>${media(pts.map(p=>p.v))}</b><span class="mut">Média</span></div><div><b>${Math.min(...pts.map(p=>p.v))}</b><span class="mut">Pior</span></div></div>
  <div class="card"><h2>Recomendação</h2><p style="margin:0">${dica}</p></div>`}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}sincronizarCamera();
-if(b.dataset.t=='tres')resumo();if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const o of document.querySelectorAll('nav button')){o.setAttribute('aria-selected',o===b);$(o.dataset.t).hidden=o!==b}sincronizarCamera();if($('visualAR').checked){if(b.dataset.t==='tmapa')window.retomarVisual();else encerrarVisual()}
+if(b.dataset.t=='tres'){resumo();painelVisitas()}if(b.dataset.t==='tcanal6')buscarCanais(6);if(b.dataset.t==='tcanal24')buscarCanais(24);if(b.dataset.t==='tcanal5')buscarCanais(5);draw();grafico()};
 $('ok').addEventListener('click',()=>{$('guia').hidden=true;});
 $('esc').innerHTML=F.map((f,i)=>`<i style="background:${f[1]}"></i><strong>${f[2]}</strong><span class="mut">${f[3]}</span>`).join('');
 
-const leiturasCanais={24:[],5:[]};
-const canalDaFreq=f=>f===2484?14:f>=2412&&f<=2472&&(f-2407)%5===0?(f-2407)/5:f>=5005&&f<5900&&f%5===0?(f-5000)/5:null;
+const leiturasCanais={24:[],5:[],6:[]};
+const canalDaFreq=f=>f===5935?2:f>=5955&&f<=7115&&(f-5955)%20===0?(f-5950)/5:f===2484?14:f>=2412&&f<=2472&&(f-2407)%5===0?(f-2407)/5:f>=5005&&f<5900&&f%5===0?(f-5000)/5:null;
 const mac=s=>typeof s==='string'&&/^(?:[\da-f]{2}:){5}[\da-f]{2}$/i.test(s)&&!['02:00:00:00:00:00','00:00:00:00:00:00','ff:ff:ff:ff:ff:ff'].includes(s.toLowerCase())?s.toLowerCase():null;
 const conectadoA=(l,r)=>!!(l&&mac(l.bssid)&&mac(l.bssid)===mac(r.bssid)&&l.freq===r.frequency);
 let busca=0;
 function corRede(i){const cores=['#80d8e8','#f48fb1','#a5f28c','#ffe082','#ce93d8','#80cbc4','#ffab91','#b39ddb','#f0f4c3','#90caf9'];return cores[i%cores.length]}
 function renderCanais(banda){
- const chave=banda===24?24:5,lista=leiturasCanais[chave].filter(r=>canalDaFreq(r.frequency)!==null);
- const chart=$('chart'+(chave===24?'24':'5')),list=$('list'+(chave===24?'24':'5'));
+ $('sugestao'+banda).textContent=sugerir(banda,leiturasCanais[banda]);
+ const chave=banda,lista=leiturasCanais[chave].filter(r=>canalDaFreq(r.frequency)!==null);
+ const chart=$('chart'+String(chave)),list=$('list'+String(chave));
  if(!lista.length){chart.innerHTML='<p class="mut">Nenhuma rede dessa faixa foi detectada na última leitura.</p>';list.innerHTML='<p class="mut">Nenhuma rede detectada.</p>';return}
- const fmin=chave===24?2400:5000,fmax=chave===24?2500:5900,W=640,H=260,L=48,R=12,T=16,B=34,base=H-B;
+ const fmin=chave===24?2400:chave===6?5925:5000,fmax=chave===24?2500:chave===6?7125:5900,W=640,H=260,L=48,R=12,T=16,B=34,base=H-B;
  const x=f=>L+(f-fmin)/(fmax-fmin)*(W-L-R),y=v=>T+((-40-v)/55)*(H-T-B);
  const linhas=[];for(let db=-40;db>=-90;db-=10)linhas.push('<line x1="'+L+'" y1="'+y(db)+'" x2="'+(W-R)+'" y2="'+y(db)+'" stroke="#414047"/><text x="'+(L-8)+'" y="'+(y(db)+4)+'" fill="#aaa" font-size="12" text-anchor="end">'+db+'</text>');
- const canais=chave===24?Array.from({length:14},(_,i)=>i+1):[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165];
- canais.forEach(c=>{const f=chave===24?(c===14?2484:2407+c*5):5000+c*5;linhas.push('<line x1="'+x(f)+'" y1="'+T+'" x2="'+x(f)+'" y2="'+base+'" stroke="#333238"/><text x="'+x(f)+'" y="'+(H-10)+'" fill="#bbb" font-size="'+(chave===24?12:10)+'" text-anchor="middle">'+c+'</text>')});
+ const canais=chave===24?Array.from({length:14},(_,i)=>i+1):chave===6?Array.from({length:15},(_,i)=>5+16*i):[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165];
+ canais.forEach(c=>{const f=chave===24?(c===14?2484:2407+c*5):(chave===6?5950:5000)+c*5;linhas.push('<line x1="'+x(f)+'" y1="'+T+'" x2="'+x(f)+'" y2="'+base+'" stroke="#333238"/><text x="'+x(f)+'" y="'+(H-10)+'" fill="#bbb" font-size="'+(chave===24?12:10)+'" text-anchor="middle">'+c+'</text>')});
  const blocos=lista.map((r,i)=>{const c=canalDaFreq(r.frequency),largura=Number(r.channelWidthMhz)||0,centro=Number(r.centerFreq0)||r.frequency,centro2=Number(r.centerFreq1)||0,top=y(Math.max(-95,Math.min(-40,r.rssi))),cor=corRede(i);
   const faixas=!largura||largura>20&&!r.centerFreq0||largura===8080&&!centro2?[r.frequency-1,r.frequency+1]:largura===8080?[centro-40,centro+40,centro2-40,centro2+40]:[centro-largura/2,centro+largura/2];
   const segmentos=[];for(let j=0;j<faixas.length;j+=2){const esquerda=Math.max(fmin,faixas[j]),direita=Math.min(fmax,faixas[j+1]);if(direita<=esquerda)continue;const x1=x(esquerda),x2=x(direita),w=Math.max(3,x2-x1);segmentos.push('<rect x="'+x1.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+(base-top).toFixed(1)+'" rx="3" ry="3" fill="'+cor+'" fill-opacity=".24" stroke="'+cor+'" stroke-width="2"><title>'+escapeCanal(r.ssid)+' · canal '+c+' · '+(largura===8080?'80+80':largura||'largura não informada')+' MHz · '+r.rssi+' dBm</title></rect>')}
@@ -383,19 +402,19 @@ function renderCanais(banda){
 }
 function escapeCanal(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function buscarCanais(banda){const token=++busca;
- const sufixo=banda===24?'24':'5',status=$('scanstatus'+sufixo);
+ const sufixo=String(banda),status=$('scanstatus'+sufixo);
  status.textContent='Solicitando leitura ao Android…';
  try{
   const resposta=JSON.parse(AndroidWifi.scan());
   if(resposta.started)await new Promise(resolve=>setTimeout(resolve,2800));if(token!==busca)return;
   const resultados=JSON.parse(AndroidWifi.scanResults());
-  if(!Array.isArray(resultados))throw Error();leiturasCanais[banda]=resultados.filter(r=>canalDaFreq(r.frequency)!==null&&Number.isInteger(r.rssi)&&r.rssi>-127&&r.rssi<0&&(banda===24?r.frequency<2500:r.frequency>=5000));
+  if(!Array.isArray(resultados))throw Error();leiturasCanais[banda]=resultados.filter(r=>canalDaFreq(r.frequency)!==null&&Number.isInteger(r.rssi)&&r.rssi>-127&&r.rssi<0&&(banda===24?r.frequency<2500:banda===6?r.frequency>=5925:r.frequency>=5000&&r.frequency<5900));
   renderCanais(banda);
   status.textContent=(resposta.reason||'')+' '+leiturasCanais[banda].length+' rede(s). Pode incluir leituras em cache. Idade indicada no momento da consulta.';
 
  }catch(e){if(token!==busca)return;leiturasCanais[banda]=[];renderCanais(banda);status.textContent='Não foi possível ler as redes. Verifique Wi-Fi, localização e permissões do aplicativo.'}
 }
-$('scan24').onclick=()=>buscarCanais(24);$('scan5').onclick=()=>buscarCanais(5);
+$('scan6').onclick=()=>buscarCanais(6);$('scan24').onclick=()=>buscarCanais(24);$('scan5').onclick=()=>buscarCanais(5);
 for(const b of document.querySelectorAll('[data-band]'))b.onclick=()=>{const band=b.dataset.band==='24'?24:5;buscarCanais(band);for(const x of document.querySelectorAll('[data-band]'))x.setAttribute('aria-selected',String(x===b));for(const navb of document.querySelectorAll('nav button')){const ativo=navb.dataset.t===(band===24?'tcanal24':'tcanal5');navb.setAttribute('aria-selected',String(ativo));if(navb.dataset.t)$(navb.dataset.t).hidden=!ativo}};
 
 
@@ -470,6 +489,7 @@ async function sincronizarCamera(){
  }finally{if(pedido===camPedido){camAbrindo=false;statusMapa()}}
 }
 interruptor.onclick=()=>{
+ if($('visualAR').checked){$('visualAR').checked=false;$('visualAR').onchange()}
  camDesejada=!camDesejada;camErro='';atualizarInterruptor();
  try{localStorage.setItem('cameraFundo',camDesejada?'1':'0')}catch(e){}
  return sincronizarCamera()
@@ -631,19 +651,19 @@ const limitar=(x,y)=>({x,y});
 function registrarAmostra(origem,x,y){
  fusao.dist+=Math.hypot(x-visualPos.x,y-visualPos.y)/GPS_MAP_SCALE;
  visualPos={x,y};const v=Date.now()-ultimoSinal<1500?atual:null;
- const amostra={x,y,v:v??undefined,source:origem,segmento,seq:gpsPath.length,freq:leitura?.freq,t:Date.now()};gpsPath.push(amostra);if(v!==null)pts.push(amostra);
+ const amostra={x,y,bssid:mac(leitura?.bssid),ssid:leitura?.ssid,latencia:pingValido()?ultimoPing:null,v:v??undefined,source:origem,segmento,seq:gpsPath.length,freq:leitura?.freq,t:Date.now()};gpsPath.push(amostra);if(v!==null)pts.push(amostra);
 
 
  visualSamples++;
 }
 function statusMapa(){
  const el=$('camstatus');
- if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro||(camAbrindo?'Abrindo a câmera…':'Câmera desligada · toque em Iniciar mapa'));el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
+ if(!(sensorTrackingActive||gpsApoioOn||gpsActive)){el.textContent=$('visualAR').checked?'ARCore selecionado · toque em Iniciar mapa':cameraStream?'Câmera ativa · toque em Iniciar mapa':(camErro||(camAbrindo?'Abrindo a câmera…':'Câmera desligada · toque em Iniciar mapa'));el.className=camErro&&!cameraStream?'erro':(cameraStream?'ativo':'');return}
  const a=[];
  a.push(ultimoAvanco&&Date.now()-ultimoAvanco<1400?'Caminhando':'Parado / aguardando movimento');
  if(sensorTrackingActive&&!emGps)a.push(sensorStepCount+' passos',fontePasso||(esperaAccel&&pulso?'acelerômetro ativo':'aguardando passos'),sensorHeadingStart===null?'sem direção':(sensorAbs?'orientação':'giroscópio'));else a.push('GPS/localização');
  a.push(gpsAccuracy!=null&&fusao.org?'GPS ±'+Math.round(gpsAccuracy)+' m':(gpsApoioOn?'buscando GPS':'GPS em reserva'));
- a.push(cameraStream?'câmera':(camErro?'câmera indisponível':'sem câmera'));
+ a.push(arActive?'ARCore':cameraStream?'câmera':(camErro?'câmera indisponível':'sem câmera'));
  el.textContent=a.join(' · ');el.className=sensorTrackingActive&&sensorHeadingStart===null?'erro':'ativo';
 }
 function textoFusao(){
@@ -837,7 +857,7 @@ window.onMotionSensor=(yaw,stepEvent,hasHeading,absolute,porAcelerometro=false,c
   const {hd,fator}=estimarPasso(instante,ref);
   ultimoAvanco=now;
   if(emGps){segmento++;emGps=false}baseGps=null;confirmacoes=0;  sensorLastStepAt=now;sensorStepCount++;
-  const d=passoM()*GPS_MAP_SCALE*fator;
+  const d=distanciaVisual(passoM()*GPS_MAP_SCALE*fator);
   const x=visualPos.x+Math.sin(hd)*d,y=visualPos.y-Math.cos(hd)*d;
   registrarAmostra('sensor',x,y);
   $('gpsInfo').textContent=textoFusao();
@@ -853,7 +873,7 @@ $('gpsStart').onclick=()=>{
  atualizar();
  registrarAmostra('inicio',visualPos.x,visualPos.y);
  draw();
- iniciarFontes();statusMapa();
+ iniciarFontes();window.retomarVisual();statusMapa();
 };
 
 
@@ -924,17 +944,18 @@ $('gpsStop').onclick=()=>{
 
  gpsActive=false;arActive=false;sensorTrackingActive=false;sensorStepsActive=false;gpsApoioOn=false;fusao.org=null;clearTimeout(fusao.vigia);
  try{AndroidWifi.stopTracking();AndroidWifi.stopMotionTracking();AndroidWifi.stopArTracking()}catch(e){}
+ limparVisual();$('estadoAR').textContent=$('visualAR').checked?'ARCore em espera.':'Assistência visual opcional.';
  $('gpsInfo').textContent='Rastreamento encerrado. '+gpsPath.length+' posições registradas.';guardar();draw();
  $('gpsStart').hidden=false;$('gpsStop').hidden=true;$('gpsStop').dataset.fallback='0';
 };
 
 $('opacidade').oninput=()=>{const v=Number($('opacidade').value);$('c').style.opacity=String(v/100);$('opacidadevalor').textContent=v+'%'};$('opacidade').oninput();
 /* Ao sair do app e voltar, religa sensores, GPS e câmera sem perder o mapa. */
-window.onAppPause=()=>{camPausa=true;pararCamera();guardar()};
+window.onAppPause=()=>{camPausa=true;limparVisual();pararCamera();guardar()};
 window.onAppResume=()=>{
  if(gpsActive){segmento++;iniciarFontes()}
 
- camPausa=false;sincronizarCamera();
+ camPausa=false;sincronizarCamera();window.retomarVisual();
 };
 document.addEventListener('visibilitychange',()=>{document.hidden?window.onAppPause():window.onAppResume()});
 let gravado='',imagem='';
@@ -949,6 +970,217 @@ try{
  if(s){({pts,gpsPath,comodos,rot,mundo,visualPos,segmento,imagem}=s);segmento++;
  if(imagem){const img=new Image();foto=img;img.onload=()=>draw();img.src=imagem}}
 }catch(e){msg('Não foi possível recuperar o mapa.')}
+
+// Dados de campo. O teste de velocidade continua exclusivamente no Minha Conexão.
+let ultimoPing=null,redeTeste='',pingAtivo=false;
+const seguro=v=>escapeCanal(String(v??'—'));
+function pingValido(){return !!(ultimoPing&&ultimoPing.rede===redeId(leitura)&&Date.now()-ultimoPing.t<120000)}
+function linhaPing(p){
+ if(!p?.sent)return 'Sem medição disponível';
+ if(!p.received)return 'Sem resposta (6/6). ICMP pode estar bloqueado.';
+ return p.ms.toFixed(1)+' ms · jitter '+(p.jitter==null?'—':p.jitter.toFixed(1)+' ms')+' · perda '+Math.round(100*(p.sent-p.received)/p.sent)+'%';
+}
+function avaliar(l,teste){
+ if(!l)return 'Conecte-se ao Wi-Fi para iniciar o diagnóstico.';
+ const obs=[];
+ if(l.rssi< -71)obs.push('Sinal fraco. Compare com uma medição perto do roteador e avalie reposicionamento ou Mesh.');
+ else if(l.rssi< -64)obs.push('Sinal no limite. Confira a estabilidade ao caminhar.');
+ else obs.push('Boa intensidade de sinal neste ponto.');
+ if(l.freq>2400&&l.freq<2500)obs.push('Compare com 5 GHz se disponível.');
+ const a=teste?.router,b=teste?.internet;
+ if(a?.received&&(a.ms>20||a.jitter>10||a.received<a.sent))obs.push('Resposta local instável. Repita perto do roteador e confira a sobreposição de canais.');
+ else if(a?.received&&b?.received&&(b.ms>100||b.jitter>30||b.received<b.sent))obs.push('O trecho externo merece investigação. Repita em outro horário e confira o link.');
+ if(teste&&(!a?.received||!b?.received))obs.push('Respostas insuficientes para isolar a causa. O destino pode limitar ping.');
+ return obs.join(' ')
+}
+function radioAtual(l){
+ const t=pingValido()?ultimoPing:null;
+ if(!t&&!pingAtivo&&ultimoPing)$('resultado').textContent='Rede alterada ou medição anterior a 2 min. Repita o diagnóstico.';
+ $('parecer').textContent=avaliar(l,t);
+ if(!l){$('radio').innerHTML='';return}
+ const r=Object.values(leiturasCanais).flat().find(x=>conectadoA(l,x));
+ const largura=r?.channelWidthMhz;
+ const values=[['BSSID',mac(l.bssid)||'Indisponível'],['Canal',canalDaFreq(l.freq)??'—'],['Largura na busca',largura?(largura===8080?'80+80':largura)+' MHz':'Atualize canais'],['Padrão',({1:'Legado',4:'Wi-Fi 4',5:'Wi-Fi 5',6:'Wi-Fi 6',7:'WiGig',8:'Wi-Fi 7'})[l.standard]||'—'],['Segurança',({0:'Aberta',1:'WEP',2:'WPA/WPA2 PSK',3:'EAP',4:'WPA3 SAE',5:'WPA3 Enterprise 192',6:'OWE',9:'WPA3 Enterprise'})[l.security]||'—'],['Frequência',l.freq>0?l.freq+' MHz':'—']];
+ const html=values.map(([k,v])=>'<div><span class="mut">'+k+'</span><b>'+seguro(v)+'</b></div>').join('');
+ if($('radio').innerHTML!==html)$('radio').innerHTML=html
+}
+$('ping').onclick=()=>{
+ if(!leitura){$('resultado').textContent='Conecte-se ao Wi-Fi.';return}
+ try{
+  redeTeste=redeId(leitura);
+  if(!Campo.latency())return;
+  pingAtivo=true;$('ping').disabled=true;$('resultado').textContent='Medindo a resposta nas duas rotas…'
+ }catch(e){$('resultado').textContent='Diagnóstico indisponível neste aparelho.'}
+};
+window.resultadoPing=r=>{
+ pingAtivo=false;$('ping').disabled=false;ultimoPing=null;
+ if(r.error||redeTeste!==redeId(ler())){$('resultado').textContent=r.error||'A rede mudou durante a medição. Repita.';return}
+ ultimoPing={...r,rede:redeTeste,t:Date.now()};
+ $('resultado').textContent='Roteador · '+linhaPing(r.router)+'\nInternet · '+linhaPing(r.internet);
+ radioAtual(leitura)
+};
+function sugerir(b,lista){
+ const redes=lista.filter(r=>Number.isFinite(r.ageSeconds)&&r.ageSeconds<=60);
+ if(!redes.length)return 'Sem leituras recentes para sugerir um canal.';
+ const atual=ler();
+ const candidatos=b===24?[1,6,11]:b===5?[36,40,44,48,149,153,157,161]:Array.from({length:15},(_,i)=>5+i*16);
+ const scores=candidatos.map(c=>{
+  const centro=(b===24?2407:b===5?5000:5950)+c*5;
+  let score=0;
+  for(const r of redes){
+   if(conectadoA(atual,r))continue;
+   const width=r.channelWidthMhz===8080?80:r.channelWidthMhz||20;
+   const centers=[r.centerFreq0||r.frequency];if(r.channelWidthMhz===8080&&r.centerFreq1)centers.push(r.centerFreq1);
+   for(const fc of centers){
+    const inter=Math.max(0,Math.min(centro+10,fc+width/2)-Math.max(centro-10,fc-width/2));
+    score+=inter/20*Math.pow(10,(r.rssi+80)/10)
+   }
+  }
+  return {c,score}
+ }).sort((x,y)=>x.score-y.score);
+ const melhores=scores.filter(x=>x.score===scores[0].score);
+ return (melhores.length===scores.length?'Sem preferência entre os canais avaliados.':'Menor sobreposição estimada em 20 MHz · '+melhores.slice(0,4).map(x=>x.c).join(', ')+(melhores.length>4?' e outros.':'.'))+
+ ' Estimativa por largura e sinal, sem medir tráfego. Confirme os canais permitidos no roteador e na região.'
+}
+function eventos(lista){
+ const trocas=[];
+ for(let i=1;i<lista.length;i++){
+  const a=lista[i-1],b=lista[i];
+  if(b.source==='inicio'||!a.bssid||!b.bssid||a.bssid===b.bssid||!a.ssid||a.ssid!==b.ssid||a.ssid==='Rede Wi-Fi'||b.t-a.t>15000)continue;
+  trocas.push({a,b})
+ }
+ return trocas
+}
+function rotuloTroca({a,b},i){return (i+1)+'. '+new Date(b.t).toLocaleTimeString('pt-BR')+' · '+a.bssid+' → '+b.bssid+' · '+(a.v??'—')+' → '+(b.v??'—')+' dBm · '+banda(b.freq)+(b.latencia?' · Internet na amostra: '+linhaPing(b.latencia.internet):'')}
+function resumoPontos(ps){
+ if(!ps.length)return null;
+ const avg=media(ps.map(p=>p.v)),good=Math.round(ps.filter(p=>p.v>=-64).length*100/ps.length);
+ return {avg,good,count:ps.length,metrics:ps.length+' pontos · média '+avg+' dBm · '+good+'% bons ou excelentes'}
+}
+let visitas=[],fotoVisita='';
+function dataVisita(id){return new Date(Number(id)).toLocaleString('pt-BR')}
+function tituloVisita(v){return v.client+' · OS '+v.order+' · '+v.stage+' · '+dataVisita(v.id)}
+function compararVisita(){
+ const base=visitas.find(v=>v.id===$('baseVisita').value),s=resumoPontos(filtrados());
+ let texto='';
+ if(base&&s){
+  if(base.band!==($('filtro').value||'Todas as bandas'))texto='Escolha a mesma banda da visita anterior.';
+  else if(base.client!==$('cliente').value.trim())texto='Confira o nome do cliente antes de comparar.';
+  else texto='Comparação com '+dataVisita(base.id)+': '+base.avg+' → '+s.avg+' dBm · '+base.good+'% → '+s.good+'% bons ou excelentes.'
+ }
+ $('comparar').textContent=texto;return texto
+}
+function listar(){
+ const termo=$('pesquisa').value.trim().toLowerCase();
+ const el=$('historico');el.innerHTML='';
+ for(const v of visitas.filter(v=>tituloVisita(v).toLowerCase().includes(termo))){
+  const box=document.createElement('div');box.className='visita';
+  box.innerHTML='<strong>'+seguro(tituloVisita(v))+'</strong><p class="mut">'+seguro(v.band)+' · '+v.count+' pontos · '+v.avg+' dBm</p><div class="b"><button>Ver</button><button>Enviar PDF</button><button>Excluir</button></div><div hidden></div>';
+  const [ver,pdf,del]=box.querySelectorAll('button'),det=box.lastElementChild;
+  ver.onclick=()=>{
+   if(!det.hidden){det.hidden=true;return}
+   const item=JSON.parse(Campo.visit(v.id));if(!item)return;
+   det.innerHTML='<p>'+seguro(item.lines.join('\n'))+'</p>';
+   for(const src of [item.map,item.photo].filter(Boolean)){const im=document.createElement('img');im.src=src;det.append(im)}
+   det.hidden=false
+  };
+  pdf.onclick=()=>Campo.sharePdf(v.id);
+  let confirma=0;del.onclick=()=>{
+   if(Date.now()-confirma>4000){confirma=Date.now();del.textContent='Confirmar?';setTimeout(()=>del.textContent='Excluir',4000);return}
+   if(Campo.removeVisit(v.id))painelVisitas()
+  };
+  el.append(box)
+ }
+ if(!el.children.length)el.textContent='Nenhuma visita encontrada.'
+}
+window.erroPDF=()=>{$('retornoVisita').textContent='Falha ao preparar o PDF. Confira o armazenamento.'};
+function painelVisitas(){
+ const ev=eventos(gpsPath);
+ $('trocas').textContent=ev.length?ev.map(rotuloTroca).join('\n'):'Nenhuma troca identificada nas posições registradas. O Android precisa informar o BSSID.';
+ try{visitas=JSON.parse(Campo.visits())}catch(e){visitas=[]}
+ const sel=$('baseVisita'),valor=sel.value;
+ sel.innerHTML='<option value="">Sem comparação</option>'+visitas.map(v=>'<option value="'+seguro(v.id)+'">'+seguro(tituloVisita(v))+'</option>').join('');
+ sel.value=valor||'';compararVisita();listar()
+}
+$('baseVisita').onchange=compararVisita;
+$('cliente').oninput=compararVisita;
+$('pesquisa').oninput=listar;
+$('registroFoto').onchange=e=>{
+ fotoVisita='';const file=e.target.files[0];if(!file)return;
+ const im=new Image(),url=URL.createObjectURL(file);
+ $('salvarVisita').disabled=true;
+ im.onload=()=>{
+  const scale=Math.min(1,1200/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+  cv.width=im.width*scale;cv.height=im.height*scale;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  fotoVisita=cv.toDataURL('image/jpeg',.78);URL.revokeObjectURL(url);
+  $('fotoAviso').textContent='Foto incluída.';$('salvarVisita').disabled=false
+ };
+ im.onerror=()=>{URL.revokeObjectURL(url);$('fotoAviso').textContent='Imagem inválida.';$('salvarVisita').disabled=false};im.src=url
+};
+function capturar(){
+ const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=840;
+ const anterior=vis;
+ try{draw(canvas);return canvas.toDataURL('image/jpeg',.9)}finally{vis=anterior}
+}
+$('salvarVisita').onclick=()=>{
+ const aviso=$('retornoVisita'),ps=filtrados(),s=resumoPontos(ps),client=$('cliente').value.trim(),order=$('os').value.trim();
+ if(gpsActive||!s||!client||!order){aviso.textContent='Encerre o trajeto, confira as medições e preencha cliente e OS.';return}
+ try{
+  const id=String(Date.now()),ev=eventos(gpsPath),band=$('filtro').value||'Todas as bandas';
+  const rede=ps.at(-1),ping=pingValido()&&leitura?.ssid===rede.ssid&&mac(leitura.bssid)===rede.bssid?ultimoPing:rede.latencia;
+  const lines=['Diagnóstico da visita',s.good>=85?'Boa cobertura nos pontos medidos.':'Revise os pontos abaixo de -64 dBm e teste reposicionamento ou Mesh.',
+   'Roteador: '+linhaPing(ping?.router),'Internet: '+linhaPing(ping?.internet),
+   'Trocas observadas no percurso: '+ev.length,...ev.slice(0,2).map(rotuloTroca),
+   compararVisita()||'Sem comparação anterior.',...['2,4 GHz','5 GHz','6 GHz'].map(b=>{const parte=resumoPontos(ps.filter(p=>banda(p.freq)===b));return b+' · '+(parte?.metrics||'sem dados')})];
+  const item={...s,id,client,order,stage:$('etapa').value,tech:$('tecnico').value,device:$('equip').value,plan:$('plano').value,date:dataVisita(id),ssid:[...new Set(ps.map(p=>p.ssid).filter(Boolean))].join(', ')||'Indisponível',band,lines,map:capturar(),photo:fotoVisita,points:ps};
+  if(!Campo.saveVisit(JSON.stringify(item)))throw Error();
+  $('registroFoto').value='';fotoVisita='';$('fotoAviso').textContent='';
+  aviso.textContent='Visita salva. Use Enviar PDF no histórico abaixo.';painelVisitas()
+ }catch(e){aviso.textContent='Não foi possível salvar. Verifique a foto e o espaço no aparelho.'}
+};
+
+let poseAR=null,ultimoAR=null,ultimoARUsado=0;
+function limparVisual(){
+ poseAR=ultimoAR=null;ultimoARUsado=0;arActive=false
+}
+function encerrarVisual(){
+ limparVisual();
+ try{AndroidWifi.stopArTracking()}catch(e){}
+}
+window.falhaVisual=()=>{
+ encerrarVisual();$('visualAR').checked=false;
+ $('estadoAR').textContent='ARCore indisponível ou sem permissão. O mapa continua pelos sensores.';
+ sincronizarCamera()
+};
+window.retomarVisual=()=>{
+ if(!gpsActive||!$('visualAR').checked||camPausa||document.hidden||$('tmapa').hidden)return;
+ try{AndroidWifi.startArTracking()}catch(e){window.falhaVisual()}
+};
+window.poseVisual=(x,z)=>{
+ if(!$('visualAR').checked||!gpsActive||camPausa||$('tmapa').hidden)return;
+ if(!Number.isFinite(x)||!Number.isFinite(z)){limparVisual();$('estadoAR').textContent='Procurando referências visuais. Sensores ativos.';return}
+ poseAR={x,z,t:Date.now()};arActive=true;
+ $('estadoAR').textContent='ARCore ativo · distância visual combinada com a passada.'
+};
+function distanciaVisual(d){
+ if(!arActive||!poseAR||Date.now()-poseAR.t>400){ultimoAR=null;arActive=false;return d}
+ const prev=ultimoAR;ultimoAR=poseAR;
+ if(!prev||poseAR.t-prev.t<180||poseAR.t-prev.t>1400)return d;
+ const m=Math.hypot(poseAR.x-prev.x,poseAR.z-prev.z);
+ if(m<.12||m>1.35)return d;
+ ultimoARUsado=Date.now();
+ return d*.4+Math.min(d*1.4,Math.max(d*.5,m*GPS_MAP_SCALE))*.6
+}
+$('visualAR').onchange=()=>{
+ if($('visualAR').checked){
+  camDesejada=false;atualizarInterruptor();pararCamera();
+  try{localStorage.setItem('cameraFundo','0')}catch(e){}
+  $('estadoAR').textContent='ARCore selecionado. A câmera será usada durante o trajeto, sem gravar imagens.';
+  window.retomarVisual()
+ }else{encerrarVisual();$('estadoAR').textContent='Assistência visual desativada.'}
+};
+
+setInterval(()=>{if(gpsActive&&!document.hidden&&!pingAtivo&&$('continuo').checked)$('ping').onclick()},20000);
 setInterval(guardar,3000);
 atualizar();setInterval(()=>{atualizar();coletar();vigiar();statusMapa()},350);addEventListener('resize',()=>{draw();grafico()});
 </script></body></html>

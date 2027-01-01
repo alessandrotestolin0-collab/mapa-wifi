@@ -11,6 +11,9 @@ window.AndroidWifi={
 const check=`<script>
 function verify(){
  const issues=[]
+ if(!document.getElementById('scan6')||!document.getElementById('startSpeedTest'))issues.push('recursos')
+ window.Campo={visits:()=>JSON.stringify(window.records||[]),saveVisit:raw=>{window.records=[JSON.parse(raw)];return 'ok'},visit:()=>JSON.stringify(window.records[0])}
+ const el=id=>document.getElementById(id)
  if(document.querySelector('[data-m="ponto"],[data-m="rot"],[data-m="comodo"]')||!document.querySelector('#gpsStart'))issues.push('modos')
  for(const w of [320,360,412,768]){
   document.body.style.width=w+'px'
@@ -32,6 +35,11 @@ function verify(){
    if(view.id==='tmapa'&&(!document.querySelector('#gpsStart').clientWidth||!document.querySelector('#c').clientHeight))issues.push('map')
   }
  }
+ el('cliente').value='Cliente de teste';el('os').value='123'
+ registrarAmostra('inicio',500,600);registrarAmostra('sensor',510,605);
+ el('salvarVisita').click()
+ if(!window.records?.[0]?.map.startsWith('data:image/jpeg')||!el('historico').querySelector('button'))issues.push('visita')
+ else{el('historico').querySelector('button').click();if(!el('historico').querySelector('img'))issues.push('prévia')}
  document.body.textContent=issues.length?'PROBLEMA'+JSON.stringify(issues):'VERIFICADO'
 }
 verify()
